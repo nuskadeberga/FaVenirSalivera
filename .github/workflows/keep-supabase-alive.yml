@@ -1,0 +1,41 @@
+name: Mantenir Supabase Salivera actiu
+
+on:
+  push:
+    paths:
+      - ".github/workflows/keep-supabase-alive.yml"
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lectura-segura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fer lectures reals a l'API de Salivera
+        shell: bash
+        env:
+          SUPABASE_URL: https://uezcqjldkqopevtjjjon.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_Pv0IsnuTm69Xj2fKscp0ig_0uEENW7h
+        run: |
+          set -euo pipefail
+
+          for endpoint in \
+            "rest/v1/restaurants?select=*&limit=1" \
+            "rest/v1/botigues?select=*&limit=1" \
+            "rest/v1/vins?select=*&limit=1" \
+            "rest/v1/receptes?select=*&limit=1" \
+            "rest/v1/experiencies?select=*&limit=1"
+          do
+            curl --silent --show-error --fail-with-body \
+              --retry 2 \
+              --retry-delay 5 \
+              --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+              --header "Authorization: Bearer ${SUPABASE_PUBLISHABLE_KEY}" \
+              --header "Accept: application/json" \
+              "${SUPABASE_URL}/${endpoint}" >/dev/null
+          done
