@@ -4099,6 +4099,15 @@ label.ai-filled::after,
 .admin-quick-access:focus-visible{outline:2px solid #25583b;outline-offset:2px}
 .nav-novelty-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;padding:2px 4px;border-radius:999px;background:#a65a34;color:#fff;font-size:.65rem;line-height:1.05;vertical-align:middle;font-weight:800;font-variant-numeric:tabular-nums}
 .photo-audit{grid-column:1/-1}
+.photo-audit-stats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.photo-audit-stats span{padding:6px 9px;border:1px solid var(--line);border-radius:11px;background:#fffdf9;font-size:.81rem}
+.photo-audit-stats b{margin-left:3px}
+.photo-audit-controls,.confidential-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.confidential-panel{border:1px solid #9db8a0;border-radius:17px;background:#edf5ed;padding:15px;margin-top:16px}
+.confidential-panel h3{margin:0 0 6px;color:#28583b;font-size:1.04rem}
+.confidential-panel p,.confidential-panel label{font-size:.84rem;color:#41644b;margin:0 0 8px;display:block}
+.confidential-panel textarea{width:100%;box-sizing:border-box;border:1px solid #afc5b0;border-radius:12px;background:#fff;padding:10px;font:inherit;resize:vertical;min-height:84px;margin-bottom:8px}
+.confidential-actions span{font-size:.8rem;color:#315b3b}
 .photo-audit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .photo-audit-head h3{margin:0 0 6px}
 .photo-audit-total,.photo-group-count{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:#f3e5d7;color:#854729;font-weight:800;padding:6px 11px;flex-shrink:0}
@@ -4446,6 +4455,7 @@ window.SaliveraAuth=(()=>{
 
   async function signOut(){
     const session=readSession();
+    clearSession();
     if(session?.access_token){
       try{
         await fetch(`${URL}/auth/v1/logout`,{
@@ -4823,7 +4833,22 @@ window.SaliveraDB=(()=>{
     return await parseResponse(response);
   }
 
-  return {insertRestaurant,updateRestaurant,deactivateRestaurant,reactivateContent,permanentlyDeleteContent,insertShop,updateShop,deactivateShop,insertExperience,updateExperience,deactivateExperience,insertWine,updateWine,deactivateWine,insertRecipe,updateRecipe,deactivateRecipe,saveTaxonomy,saveNoveltyLimits,loadFavorites,addFavorite,removeFavorite};
+  async function loadConfidential(type,id){
+    const params=new URLSearchParams({select:'nota',item_type:'eq.'+type,item_id:'eq.'+String(id),limit:'1'});
+    const response=await fetch(`${URL}/rest/v1/salivera_confidencial?${params}`,{headers:await authHeaders(),cache:'no-store'});
+    const rows=await parseResponse(response);
+    return Array.isArray(rows)?String(rows[0]?.nota||''):'';
+  }
+  async function saveConfidential(type,id,nota){
+    const response=await fetch(`${URL}/rest/v1/salivera_confidencial?on_conflict=item_type,item_id`,{
+      method:'POST',headers:{...(await authHeaders()),Prefer:'resolution=merge-duplicates,return=representation'},cache:'no-store',
+      body:JSON.stringify({item_type:type,item_id:String(id),nota,updated_at:new Date().toISOString()})
+    });
+    const rows=await parseResponse(response);
+    if(!Array.isArray(rows)||rows.length!==1||rows[0].nota!==nota)throw new Error('No s’ha confirmat el desament.');
+    return true;
+  }
+  return {loadConfidential,saveConfidential,insertRestaurant,updateRestaurant,deactivateRestaurant,reactivateContent,permanentlyDeleteContent,insertShop,updateShop,deactivateShop,insertExperience,updateExperience,deactivateExperience,insertWine,updateWine,deactivateWine,insertRecipe,updateRecipe,deactivateRecipe,saveTaxonomy,saveNoveltyLimits,loadFavorites,addFavorite,removeFavorite};
 })();
 </script>
 
@@ -6183,8 +6208,35 @@ ${x.tipus==='vi'?`
       ${x.logoProductor?`<img src="${esc(x.logoProductor)}" alt="Logo de ${esc(x.celler||x.productor||x.nom)}">`:''}
     </div>
   </div>
-`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${x.tipus!=='restaurant'?noveltyBadge(x):''}${shareDetailButton(x)}${body}${adminMode?`<div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button><button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}','${x.tipus}')">Eliminar definitivament</button></div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden'}
+`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${x.tipus!=='restaurant'?noveltyBadge(x):''}${shareDetailButton(x)}${body}${adminMode?`<section id="confidentialPanel" class="confidential-panel"></section><div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button><button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}','${x.tipus}')">Eliminar definitivament</button></div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden';if(adminMode)mountConfidentialPanel(x)}
+function clearConfidentialPanel(){
+  const panel=$('#confidentialPanel');
+  if(panel){const field=panel.querySelector('textarea');if(field)field.value='';panel.remove()}
+}
+async function mountConfidentialPanel(item){
+  const panel=$('#confidentialPanel');
+  if(!adminMode||!panel||!Object.hasOwn(NOVELTY_LABELS,item.tipus))return;
+  panel.innerHTML=`<h3>🔒 Informació confidencial</h3><p>Només ADMIN. Per a telèfons particulars, contactes interns o altres notes privades.</p>
+    <label for="confidentialNote">Nota confidencial</label>
+    <textarea id="confidentialNote" rows="3" maxlength="15000" autocomplete="off" disabled></textarea>
+    <div class="confidential-actions"><button type="button" class="primary-btn" disabled>Desar nota confidencial</button><span role="status" aria-live="polite">Carregant…</span></div>`;
+  const field=panel.querySelector('textarea'),button=panel.querySelector('button'),status=panel.querySelector('[role=status]');
+  const active=()=>adminMode&&panel.isConnected&&$('#confidentialPanel')===panel&&!$('#modal').classList.contains('hidden');
+  try{
+    const nota=await window.SaliveraDB.loadConfidential(item.tipus,item.id);
+    if(!active())return;
+    field.value=nota;field.disabled=false;button.disabled=false;status.textContent='';
+  }catch(_){if(active())status.textContent='No s’ha pogut carregar la nota. Tanca i torna a obrir la fitxa.';return}
+  button.addEventListener('click',async()=>{
+    if(!active()||button.disabled)return;
+    const nota=field.value;button.disabled=true;field.disabled=true;status.textContent='Desant…';
+    try{await window.SaliveraDB.saveConfidential(item.tipus,item.id,nota);if(active())status.textContent='✓ Nota confidencial desada.'}
+    catch(_){if(active())status.textContent='No s’ha pogut desar. Torna-ho a provar.'}
+    finally{if(active()){button.disabled=false;field.disabled=false}}
+  });
+}
 function closeModal(){
+  clearConfidentialPanel();
   const wasOpen=!$('#modal').classList.contains('hidden');
   $('#modal').classList.add('hidden');document.body.style.overflow='';
   if(wasOpen){
@@ -6795,33 +6847,110 @@ async function saveNoveltySettings(){
   }finally{button.disabled=false}
 }
 // Revisió de fotografies principals de les fitxes actives.
-function hasMainPhoto(item){
-  const values=item.tipus==='vi'?[item.imatgeAmpolla]:[item.imatge];
-  return values.some(value=>typeof value==='string'&&!isBlankValue(value)&&
-    !['sense fotografia','sense foto','no image','none'].includes(value.trim().toLowerCase())&&
-    value.trim()!==PLACEHOLDER_IMG);
+function mainPhotoSource(item){
+  const src=item.tipus==='vi'?item.imatgeAmpolla:item.imatge;
+  if(typeof src!=='string'||isBlankValue(src)||['sense fotografia','sense foto','no image','none'].includes(src.trim().toLowerCase())||src.trim()===PLACEHOLDER_IMG)return '';
+  return src.trim();
+}
+function hasMainPhoto(item){return Boolean(mainPhotoSource(item))}
+const photoScanResults=new Map();
+let photoScanRunning=false,photoScanToken=0,photoScanDone=0,photoScanTotal=0,photoScanMessage='';
+function photoAuditStatus(item){
+  const src=mainPhotoSource(item);
+  return src?(photoScanResults.get(src)||'unchecked'):'missing';
 }
 function getPhotoAuditGroups(){
   return Object.entries(NOVELTY_LABELS).map(([type,label])=>({
-    type,label,items:byType(type).filter(x=>!hasMainPhoto(x)).sort((a,b)=>
+    type,label,items:byType(type).filter(x=>['missing','broken','timeout'].includes(photoAuditStatus(x))).sort((a,b)=>
       String(a.nom||'').localeCompare(String(b.nom||''),'ca',{sensitivity:'base'}))
   }));
 }
+function photoAuditCounts(){
+  const counts={missing:0,broken:0,timeout:0,unchecked:0,ok:0};
+  for(const type of Object.keys(NOVELTY_LABELS))for(const item of byType(type))counts[photoAuditStatus(item)]++;
+  return counts;
+}
+function photoIssueLabel(item){
+  const status=photoAuditStatus(item);
+  if(status==='broken')return '🔴 La fotografia no carrega';
+  if(status==='timeout')return '🟠 No s’ha pogut verificar (temps d’espera)';
+  return item.tipus==='vi'?'Falta la foto de l’ampolla':item.logo?'Només hi ha logo':'Sense foto principal';
+}
 function renderPhotoAudit(){
-  const groups=getPhotoAuditGroups();
-  const total=groups.reduce((sum,g)=>sum+g.items.length,0);
-  return `<section class="admin-create photo-audit">
+  const groups=getPhotoAuditGroups(),c=photoAuditCounts();
+  const total=c.missing+c.broken+c.timeout;
+  const progress=photoScanRunning?`Comprovant enllaços: ${photoScanDone} de ${photoScanTotal}…`:photoScanMessage;
+  return `<section class="admin-create photo-audit" id="photoAuditPanel">
     <div class="photo-audit-head">
-      <div><h3>📷 Fotografies pendents</h3><p>Fitxes actives sense foto principal; un logo no compta com a fotografia. En els vins es comprova la foto de l’ampolla.</p></div>
+      <div><h3>📷 Revisió de fotografies</h3><p>Fitxes actives. Un logo no compta com a fotografia. En els vins es comprova la foto de l’ampolla.</p></div>
       <span class="photo-audit-total">${total}</span>
     </div>
-    ${total?groups.map(({type,label,items})=>`<details class="photo-group">
+    <div class="photo-audit-stats">
+      <span>Sense foto <b>${c.missing}</b></span><span>No carrega <b>${c.broken}</b></span>
+      <span>Sense verificar (temps d’espera) <b>${c.timeout}</b></span><span>Correctes <b>${c.ok}</b></span><span>Pendents de comprovar <b>${c.unchecked}</b></span>
+    </div>
+    <div class="photo-audit-controls"><button type="button" class="primary-btn" onclick="scanPhotoLinks()" ${photoScanRunning?'disabled':''}>Comprovar enllaços</button>
+    ${photoScanRunning?'<button type="button" class="secondary-btn" onclick="cancelPhotoScan()">Aturar</button>':''}</div>
+    <p id="photoScanStatus" class="meta" role="status" aria-live="polite">${esc(progress||'Comprova si les fotos es poden carregar al navegador. No es modifica cap dada.')}</p>
+    ${total?groups.map(({type,label,items})=>`<details class="photo-group" data-photo-group="${esc(type)}">
       <summary>${esc(label)} <span class="photo-group-count">${items.length}</span></summary>
       <div class="photo-group-list">${items.length?items.map(item=>`<button type="button" class="photo-audit-row" data-photo-id="${esc(item.id)}" data-photo-type="${esc(type)}" onclick="editPhotoFromAudit(this.dataset.photoId,this.dataset.photoType)">
-        <span><strong>${esc(item.nom||'Sense nom')}</strong><small>${type==='vi'?'Falta la foto de l’ampolla':item.logo?'Només hi ha logo':'Sense foto principal'}</small></span><span class="issue-open">Editar →</span>
-      </button>`).join(''):'<p class="meta">Cap fotografia pendent.</p>'}</div>
-    </details>`).join(''):'<div class="admin-empty-state">Totes les fitxes actives tenen una fotografia principal registrada.</div>'}
+        <span><strong>${esc(item.nom||'Sense nom')}</strong><small>${esc(photoIssueLabel(item))}</small></span><span class="issue-open">Editar →</span>
+      </button>`).join(''):'<p class="meta">Cap incidència detectada.</p>'}</div>
+    </details>`).join(''):`<div class="admin-empty-state">${c.unchecked?'No falten fotos registrades. Encara hi ha enllaços per comprovar.':'No s’han detectat incidències a les fotografies.'}</div>`}
   </section>`;
+}
+function refreshPhotoAuditPanel(){
+  const panel=$('#photoAuditPanel');
+  if(!panel)return;
+  const expanded=[...panel.querySelectorAll('details[open]')].map(e=>e.dataset.photoGroup);
+  panel.outerHTML=renderPhotoAudit();
+  for(const e of $$('#photoAuditPanel details'))if(expanded.includes(e.dataset.photoGroup))e.open=true;
+}
+function checkPhotoUrl(src,timeout=12000){
+  return new Promise(resolve=>{
+    let url;
+    try{url=new URL(src,location.href);if(!['http:','https:','data:','blob:'].includes(url.protocol))return resolve('broken');
+      if(url.protocol==='data:'&&!/^data:image\//i.test(src))return resolve('broken');
+    }catch(_){return resolve('broken')}
+    const img=new Image();
+    let done=false;
+    const finish=status=>{if(done)return;done=true;clearTimeout(timer);img.onload=null;img.onerror=null;if(status==='timeout')img.removeAttribute('src');resolve(status)};
+    const timer=setTimeout(()=>finish('timeout'),timeout);
+    img.referrerPolicy='no-referrer';
+    img.onload=()=>finish(img.naturalWidth>0?'ok':'broken');
+    img.onerror=()=>finish('broken');
+    img.src=url.href;
+  });
+}
+async function scanPhotoLinks(){
+  if(!adminMode||photoScanRunning)return;
+  if(navigator.onLine===false){photoScanMessage='Sense connexió. Torna-ho a provar quan tinguis internet.';refreshPhotoAuditPanel();return}
+  const sources=[...new Set(Object.keys(NOVELTY_LABELS).flatMap(type=>byType(type).map(mainPhotoSource)).filter(Boolean))];
+  photoScanResults.clear();
+  photoScanRunning=true;photoScanDone=0;photoScanTotal=sources.length;photoScanMessage='';
+  const token=++photoScanToken;let cursor=0;
+  refreshPhotoAuditPanel();
+  async function worker(){
+    while(adminMode&&token===photoScanToken&&cursor<sources.length){
+      const src=sources[cursor++];
+      const status=await checkPhotoUrl(src);
+      if(!adminMode||token!==photoScanToken)return;
+      photoScanResults.set(src,status);photoScanDone++;
+      const progress=$('#photoScanStatus');
+      if(progress)progress.textContent=`Comprovant enllaços: ${photoScanDone} de ${photoScanTotal}…`;
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(6,sources.length)},worker));
+  if(token!==photoScanToken)return;
+  photoScanRunning=false;
+  photoScanMessage=adminMode?'Comprovació acabada. Els errors i els temps d’espera es poden tornar a comprovar.':'Comprovació aturada.';
+  refreshPhotoAuditPanel();
+}
+function cancelPhotoScan(){
+  photoScanToken++;photoScanRunning=false;
+  photoScanMessage='Comprovació aturada. Els enllaços no revisats queden pendents.';
+  refreshPhotoAuditPanel();
 }
 function editPhotoFromAudit(id,type){
   if(!adminMode)return;
@@ -7260,7 +7389,7 @@ function validateRequiredFields(type){
 
 function createFields(type){
   const common=`<label class="wide">Nom *<input id="new-nom" required></label>
-  ${imageUploadField('new-imatge','Imatge principal')}`;
+   ${type==='vi'?imageUploadField('new-wine-bottle-image','Imatge de l’ampolla'):imageUploadField('new-imatge','Imatge principal')}`;
   if(type==='restaurant')return common+`
     <section class="restaurant-ai-import wide">
       <div class="restaurant-ai-head">
@@ -7460,7 +7589,6 @@ function createFields(type){
     </div>
     <label>Web<input id="new-wine-web" placeholder="https://..."></label>
     <label>Instagram<input id="new-wine-instagram" placeholder="https://..."></label>
-    ${imageUploadField('new-wine-bottle-image','Imatge de l’ampolla')}
     ${imageUploadField('new-wine-logo','Logo del productor')}
     <label class="wide wine-short-text">Elaboració<textarea id="new-wine-production" rows="3"></textarea></label>
     <label class="wide wine-short-text">Nota visual<textarea id="new-wine-visual" rows="3"></textarea></label>
@@ -7797,7 +7925,7 @@ function closeCreate(){clearAIMarks();$('#createModal').classList.add('hidden');
 function field(id){return $('#'+id)?.value?.trim()||''}
 function csvArray(v){return v.split(',').map(x=>x.trim()).filter(Boolean)}
 function buildItemFromForm(type,existing={}){
-  const item={...existing,tipus:type,nom:field('new-nom'),imatge:field('new-imatge'),categoria:field('new-categoria'),zona:field('new-zona-text'),enllac:field('new-enllac'),notes:field('new-notes')};
+  const item={...existing,tipus:type,nom:field('new-nom'),imatge:field(type==='vi'?'new-wine-bottle-image':'new-imatge'),categoria:field('new-categoria'),zona:field('new-zona-text'),enllac:field('new-enllac'),notes:field('new-notes')};
   if(type==='restaurant')Object.assign(item,{
     logo:field('new-logo'),vegueria:isOutsideTerritory()?'':field('new-vegueria'),zona:restaurantTerritoryZone(),pais:isOutsideTerritory()&&restaurantTerritoryZone()!=='Altres'?restaurantTerritoryZone():'',territori:isOutsideTerritory()?'altres':existing.territori==='online'&&field('new-vegueria')==='ONLINE'?'online':'ppcc',
     cuines:checkedValues('new-cuines-list').map(x=>x.toUpperCase()),
@@ -8103,7 +8231,7 @@ function editItem(id){
     setFormValue('new-wine-price',x.preu);
     setFormValue('new-wine-web',x.web||x.webCeller);
     setFormValue('new-wine-instagram',x.instagram);
-    setFormValue('new-wine-bottle-image',x.imatgeAmpolla);
+    setFormValue('new-wine-bottle-image',x.imatgeAmpolla||x.imatge);
     setFormValue('new-wine-logo',x.logoProductor);
     setFormValue('new-wine-production',x.elaboracio);
     setFormValue('new-wine-visual',x.notaVisual);
@@ -8257,6 +8385,9 @@ $('#appLogo').addEventListener('click',async e=>{
     logoClicks=0;
     if(adminMode){
       adminMode=false;
+      clearConfidentialPanel();
+      if(photoScanRunning)cancelPhotoScan();
+      await window.SaliveraAuth.signOut();
       sessionStorage.removeItem('salivera-admin');
       applyAdminUI();
       renderModules();
