@@ -5001,7 +5001,7 @@ function renderGlobalNovelty(){
     const items=sortDisplayItems(byType(type).filter(x=>x.novetat));
     count+=items.length;
     if(!items.length)return '';
-    return `<section class="fav-group"><div class="fav-group-head"><h3>${label}</h3><span>${items.length}</span></div><div class="cards">${items.map(card).join('')}</div></section>`;
+    return `<section class="fav-group"><div class="fav-group-head"><h3>${label}</h3><span>${items.length}</span></div><div class="cards">${items.map(x=>card({...x,novetat:false})).join('')}</div></section>`;
   }).join('');
   $('#globalNoveltyCount').textContent=count+' '+(count===1?'novetat':'novetats');
   $('#globalNoveltyGroups').innerHTML=groups||'<div class="empty">Ara mateix no hi ha novetats.</div>';
