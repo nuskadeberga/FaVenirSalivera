@@ -4074,6 +4074,12 @@ label.ai-filled::after,
 }
 </style>
 
+<style id="salivera-share-whatsapp-style">
+.detail-share-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.detail-share-row .share-whatsapp{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #b9d8bd;border-radius:14px;background:#e8f5e9;color:#17613b;padding:10px 14px;text-decoration:none;font-size:.85rem;font-weight:700;line-height:1.35;max-width:100%;box-sizing:border-box}
+.detail-share-row .share-whatsapp:hover{background:#d6eddc}
+.detail-share-row .share-whatsapp:focus-visible{outline:2px solid #17613b;outline-offset:3px}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -5822,7 +5828,41 @@ function formatScaledNumber(n){if(Math.abs(n-Math.round(n))<.001)return String(M
 function parseAmount(raw){const t=raw.trim().replace(',','.');if(/^\d+\/\d+$/.test(t)){const [a,b]=t.split('/').map(Number);return b?a/b:null}if(/^\d+\s+\d+\/\d+$/.test(t)){const [w,f]=t.split(/\s+/);const [a,b]=f.split('/').map(Number);return Number(w)+a/b}const n=Number(t);return Number.isFinite(n)?n:null}
 function scaleIngredients(text,factor){return String(text||'').split('\n').map(line=>line.replace(/(^|[\s(])((?:\d+\s+)?\d+\/\d+|\d+(?:[.,]\d+)?)/g,(all,prefix,num)=>{const n=parseAmount(num);return n===null?all:prefix+formatScaledNumber(n*factor)})).join('\n')}
 function updateRecipeServings(id){const x=DATA.find(y=>y.id===id),input=$('#servings-'+id),box=$('#scaled-'+id);if(!x||!input||!box)return;const base=parseFloat(String(x.comensals||'1').replace(',','.'))||1;const target=Math.max(.5,parseFloat(input.value)||base);box.textContent=scaleIngredients(x.ingredients,target/base)}
-function openDetail(id){const x=DATA.find(y=>y.id===id);if(!x)return;const isR=x.tipus==='restaurant',isRecipe=x.tipus==='recepta';const phone=validPhone(x.telefon1);const wa=validWhatsapp(x.whatsapp);let acts=isR?[action('📞 Trucar',phone?`tel:${phone}`:''),action('💬 WhatsApp',wa?`https://wa.me/${wa}`:''),action('🌐 Web',validExternalUrl(x.web)),action('📷 Instagram',validExternalUrl(x.instagram)),action('📄 Carta',validExternalUrl(x.carta)),action('📅 Reserva',validExternalUrl(x.reserva)),action('▶ Vídeo',validExternalUrl(x.video))].filter(Boolean).join(''):action('🔗 Obrir enllaç',validExternalUrl(x.enllac));let body='';if(isR){const galleries=uniq([x.imatge,...(x.galeria||[])]);body=`<div class="tags">${(x.cuines||[]).map(c=>`<span class="tag">${esc(c.toUpperCase())}</span>`).join('')}</div>${acts?`<div class="action-row">${acts}</div>`:''}<div class="info-grid">${info('Ubicació',[x.adreca,x.zona,x.vegueria].filter(Boolean).join(' · '),true)}${info('Horari',val(x.horari))}${info('Tancament',val(x.tancament))}${info('Rang de preu',x.rang||x.preuMitja)}${info('Recomanat per',x.recomanatPer)}${info('Especialitats',(x.especialitats||[]).join(', '))}${info('Serveis',[...(x.serveis||[]),truthyFeature(x.terrassa)?'Terrassa':'',truthyFeature(x.vegetaria)?'Opcions vegetarianes':'',truthyFeature(x.senseGluten)?'Sense gluten':''].filter(Boolean).join(', '))}${info('Estat',[truthyFeature(x.top)?'TOP':'',truthyFeature(x.novetat)?'Novetat':'',truthyFeature(x.perAnarHi)?'Per anar-hi':'',truthyFeature(x.pendent)?'Pendent':''].filter(Boolean).join(' · '))}${info('Menús',[x.menu,x.menu2,x.preuMenu2?x.preuMenu2+' €':''].filter(Boolean).join(' · '),true)}${info('Observacions',x.observacionsHorari||x.notes,true)}</div>${ratingsDetailHtml(x)}${galleries.length>1?`<h3>Galeria</h3><div class="gallery">${galleries.map(u=>`<img src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`:''}`}else if(isRecipe){const base=parseFloat(String(x.comensals||'4').replace(',','.'))||4;body=`${acts?`<div class="action-row">${acts}</div>`:''}<div class="recipe-calculator"><h3>Calculadora de comensals</h3><div class="servings-row"><span>Recepta original: <b>${base}</b></span><label>Vull cuinar per <input id="servings-${x.id}" type="number" min="0.5" step="0.5" value="${base}" oninput="updateRecipeServings('${x.id}')"> persones</label></div><div id="scaled-${x.id}" class="scaled-ingredients">${esc(x.ingredients||'')}</div></div><div class="info-grid">${info('Especialitat',x.categoria)}${info('Cuiner/a',x.cuiner)}${info('Temps',x.temps?x.temps+' min':'')}${info('Dificultat',x.dificultat)}${info('Preparació',x.preparacio,true)}${info('Variacions',x.variacions,true)}${info('Notes',x.notes||x.observacions,true)}</div>`}else if(x.tipus==='vi'){
+/* Compartició pública per WhatsApp: només el tipus i l'identificador estable. */
+const SHARE_PUBLIC_URL='https://nuskadeberga.github.io/FaVenirSalivera/';
+const SHARE_TYPE_ICONS={restaurant:'🍴',botiga:'🧺',experiencia:'📷',vi:'🍷',recepta:'🍳'};
+function shareDetailUrl(item){
+  const url=new URL(SHARE_PUBLIC_URL);
+  url.searchParams.set('tipus',item.tipus);
+  url.searchParams.set('id',String(item.id));
+  return url.href;
+}
+function shareWhatsAppHref(item){
+  const text=`${SHARE_TYPE_ICONS[item.tipus]||'🍴'} ${item.nom}
+
+T'ho comparteixo des de Fa venir SALIVERA.
+
+${shareDetailUrl(item)}`;
+  return 'https://wa.me/?text='+encodeURIComponent(text);
+}
+function shareDetailButton(item){
+  if(!Object.hasOwn(SHARE_TYPE_ICONS,item.tipus)||!item.id||!isActiveItem(item))return '';
+  return `<div class="detail-share-row"><a class="share-whatsapp" href="${esc(shareWhatsAppHref(item))}" target="_blank" rel="noopener noreferrer">💬 Compartir per WhatsApp</a></div>`;
+}
+function openSharedDetail(){
+  const params=new URLSearchParams(location.search);
+  const type=params.get('tipus'),id=params.get('id');
+  if(!type&&!id)return;
+  if(!type||!id||!Object.hasOwn(SHARE_TYPE_ICONS,type))return;
+  const item=DATA.find(x=>x.tipus===type&&String(x.id)===id&&isActiveItem(x));
+  if(!item){
+    alert('No s’ha pogut obrir aquesta fitxa. Pot ser que ja no estigui disponible o que no s’hagin pogut carregar les dades. Pots continuar navegant per SALIVERA.');
+    return;
+  }
+  openType(type);
+  openDetail(item.id,type);
+}
+function openDetail(id,type){const x=DATA.find(y=>y.id===id&&(!type||y.tipus===type));if(!x)return;const isR=x.tipus==='restaurant',isRecipe=x.tipus==='recepta';const phone=validPhone(x.telefon1);const wa=validWhatsapp(x.whatsapp);let acts=isR?[action('📞 Trucar',phone?`tel:${phone}`:''),action('💬 WhatsApp',wa?`https://wa.me/${wa}`:''),action('🌐 Web',validExternalUrl(x.web)),action('📷 Instagram',validExternalUrl(x.instagram)),action('📄 Carta',validExternalUrl(x.carta)),action('📅 Reserva',validExternalUrl(x.reserva)),action('▶ Vídeo',validExternalUrl(x.video))].filter(Boolean).join(''):action('🔗 Obrir enllaç',validExternalUrl(x.enllac));let body='';if(isR){const galleries=uniq([x.imatge,...(x.galeria||[])]);body=`<div class="tags">${(x.cuines||[]).map(c=>`<span class="tag">${esc(c.toUpperCase())}</span>`).join('')}</div>${acts?`<div class="action-row">${acts}</div>`:''}<div class="info-grid">${info('Ubicació',[x.adreca,x.zona,x.vegueria].filter(Boolean).join(' · '),true)}${info('Horari',val(x.horari))}${info('Tancament',val(x.tancament))}${info('Rang de preu',x.rang||x.preuMitja)}${info('Recomanat per',x.recomanatPer)}${info('Especialitats',(x.especialitats||[]).join(', '))}${info('Serveis',[...(x.serveis||[]),truthyFeature(x.terrassa)?'Terrassa':'',truthyFeature(x.vegetaria)?'Opcions vegetarianes':'',truthyFeature(x.senseGluten)?'Sense gluten':''].filter(Boolean).join(', '))}${info('Estat',[truthyFeature(x.top)?'TOP':'',truthyFeature(x.novetat)?'Novetat':'',truthyFeature(x.perAnarHi)?'Per anar-hi':'',truthyFeature(x.pendent)?'Pendent':''].filter(Boolean).join(' · '))}${info('Menús',[x.menu,x.menu2,x.preuMenu2?x.preuMenu2+' €':''].filter(Boolean).join(' · '),true)}${info('Observacions',x.observacionsHorari||x.notes,true)}</div>${ratingsDetailHtml(x)}${galleries.length>1?`<h3>Galeria</h3><div class="gallery">${galleries.map(u=>`<img src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`:''}`}else if(isRecipe){const base=parseFloat(String(x.comensals||'4').replace(',','.'))||4;body=`${acts?`<div class="action-row">${acts}</div>`:''}<div class="recipe-calculator"><h3>Calculadora de comensals</h3><div class="servings-row"><span>Recepta original: <b>${base}</b></span><label>Vull cuinar per <input id="servings-${x.id}" type="number" min="0.5" step="0.5" value="${base}" oninput="updateRecipeServings('${x.id}')"> persones</label></div><div id="scaled-${x.id}" class="scaled-ingredients">${esc(x.ingredients||'')}</div></div><div class="info-grid">${info('Especialitat',x.categoria)}${info('Cuiner/a',x.cuiner)}${info('Temps',x.temps?x.temps+' min':'')}${info('Dificultat',x.dificultat)}${info('Preparació',x.preparacio,true)}${info('Variacions',x.variacions,true)}${info('Notes',x.notes||x.observacions,true)}</div>`}else if(x.tipus==='vi'){
   const wineActs=[
     action('🌐 Web',validExternalUrl(x.web)),
     action('📷 Instagram',validExternalUrl(x.instagram))
@@ -5926,8 +5966,18 @@ ${x.tipus==='vi'?`
       ${x.logoProductor?`<img src="${esc(x.logoProductor)}" alt="Logo de ${esc(x.celler||x.productor||x.nom)}">`:''}
     </div>
   </div>
-`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${body}${adminMode?`<div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button>${x.tipus==='restaurant'?`<button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}')">Eliminar definitivament</button>`:''}</div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden'}
-function closeModal(){$('#modal').classList.add('hidden');document.body.style.overflow=''}
+`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${shareDetailButton(x)}${body}${adminMode?`<div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button>${x.tipus==='restaurant'?`<button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}')">Eliminar definitivament</button>`:''}</div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden'}
+function closeModal(){
+  const wasOpen=!$('#modal').classList.contains('hidden');
+  $('#modal').classList.add('hidden');document.body.style.overflow='';
+  if(wasOpen){
+    const url=new URL(location.href);
+    if(url.searchParams.has('tipus')&&url.searchParams.has('id')){
+      url.searchParams.delete('tipus');url.searchParams.delete('id');
+      try{history.replaceState(history.state,'',url.href)}catch(_){}
+    }
+  }
+}
 function parseCoords(s){if(!s)return null;const p=String(s).split(',').map(Number);return p.length===2&&p.every(Number.isFinite)?p:null}
 
 function isBlankValue(value){
@@ -7914,7 +7964,7 @@ $('#appLogo').addEventListener('click',async e=>{
     }
   }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeAdmin();closeCreate()}});applyTaxRenames();applyAdminUI();renderModules();fillFilters();goHome();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeAdmin();closeCreate()}});applyTaxRenames();applyAdminUI();renderModules();fillFilters();goHome();openSharedDetail();
 </script>
 <script>
 (() => {
