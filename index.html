@@ -4075,6 +4075,11 @@ label.ai-filled::after,
 </style>
 
 <style id="salivera-share-whatsapp-style">
+.restaurant-scope-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.restaurant-scope-row .chip{cursor:pointer;white-space:normal;text-align:center}
+.restaurant-scope-row .chip.active{background:#7e3f28;color:#fff;border-color:#7e3f28}
+.restaurant-scope-row .chip[hidden]{display:none!important}
+
 .detail-share-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
 .detail-share-row .share-whatsapp{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #b9d8bd;border-radius:14px;background:#e8f5e9;color:#17613b;padding:10px 14px;text-decoration:none;font-size:.85rem;font-weight:700;line-height:1.35;max-width:100%;box-sizing:border-box}
 .detail-share-row .share-whatsapp:hover{background:#d6eddc}
@@ -4109,6 +4114,11 @@ label.ai-filled::after,
   <div id="globalFavGroups"></div>
 </section>
 <section id="listView" class="hidden"><div class="section-head"><div><div class="eyebrow" id="listEyebrow">Biblioteca</div><h1 id="listTitle">Restaurants</h1></div><p id="resultCount"></p></div><div id="restaurantTools">
+<div class="restaurant-scope-row" role="group" aria-label="Àmbit dels restaurants">
+  <button type="button" class="chip active" data-restaurant-scope="ppcc" onclick="setRestaurantScope('ppcc')">Països Catalans</button>
+  <button type="button" class="chip" data-restaurant-scope="altres" onclick="setRestaurantScope('altres')">Fora dels Països Catalans</button>
+  <button type="button" class="chip" data-restaurant-scope="online" onclick="setRestaurantScope('online')">Online</button>
+</div>
 <div class="toolbar">
 <label class="field searchfield">🔎<input id="search" placeholder="Busca un lloc, un plat o una zona"></label>
 <label class="field"><select id="vegueria"><option value="">Vegueries</option></select></label>
@@ -4542,12 +4552,16 @@ window.SaliveraDB=(()=>{
     return await parseResponse(response);
   }
 
-  async function permanentlyDeleteRestaurant(id){
-    const response=await fetch(`${URL}/rest/v1/restaurants?id=eq.${encodeURIComponent(String(id))}`,{
+  async function permanentlyDeleteContent(type,id){
+    const tables={restaurant:'restaurants',botiga:'botigues',experiencia:'experiencies',vi:'vins',recepta:'receptes'};
+    if(!Object.hasOwn(tables,type)||!id)throw new Error('Element no vàlid.');
+    const response=await fetch(`${URL}/rest/v1/${tables[type]}?id=eq.${encodeURIComponent(String(id))}`,{
       method:'DELETE',
       headers:await authHeaders()
     });
-    return await parseResponse(response);
+    const rows=await parseResponse(response);
+    if(!Array.isArray(rows)||rows.length!==1||String(rows[0].id)!==String(id))throw new Error('No s’ha confirmat l’eliminació a Supabase.');
+    return rows;
   }
 
   
@@ -4750,7 +4764,7 @@ window.SaliveraDB=(()=>{
     return await parseResponse(response);
   }
 
-  return {insertRestaurant,updateRestaurant,deactivateRestaurant,reactivateRestaurant,permanentlyDeleteRestaurant,insertShop,updateShop,deactivateShop,insertExperience,updateExperience,deactivateExperience,insertWine,updateWine,deactivateWine,insertRecipe,updateRecipe,deactivateRecipe,saveTaxonomy,loadFavorites,addFavorite,removeFavorite};
+  return {insertRestaurant,updateRestaurant,deactivateRestaurant,reactivateRestaurant,permanentlyDeleteContent,insertShop,updateShop,deactivateShop,insertExperience,updateExperience,deactivateExperience,insertWine,updateWine,deactivateWine,insertRecipe,updateRecipe,deactivateRecipe,saveTaxonomy,loadFavorites,addFavorite,removeFavorite};
 })();
 </script>
 
@@ -4777,7 +4791,7 @@ let favorites=new Set((window.__SALIVERA_REMOTE_FAVORITES__||[]).map(String));
 function saveItems(){}
 function saveEdits(){}
 const TAX_KEY='salivera-taxonomies-v214';
-const TAX_TYPES=['vegueria','zona','cuinaRestaurant','especialitat','tipusBotiga','tipusExperiencia','origenVi','tipusVi','rangPreu','persona','categoriaRecepta','cuinaRecepta','tipusAliment','allergen','cuiner'];
+const TAX_TYPES=['vegueria','zona','zonaExterior','cuinaRestaurant','especialitat','tipusBotiga','tipusExperiencia','origenVi','tipusVi','rangPreu','persona','categoriaRecepta','cuinaRecepta','tipusAliment','allergen','cuiner'];
 function blankTax(){const custom={},renames={},deleted={};TAX_TYPES.forEach(t=>{custom[t]=[];renames[t]={};deleted[t]=[]});return{custom,renames,deleted}}
 function loadTax(){
   const remote=window.__SALIVERA_REMOTE_TAXONOMY__;
@@ -4802,6 +4816,7 @@ function baseMaster(type){
  const m={
   vegueria:FORM_TAXONOMY.vegueries.filter(v=>v!=='...Altres'),
   zona:FORM_TAXONOMY.zones,
+  zonaExterior:['Espanya','França','Itàlia','Portugal','Irlanda','Regne Unit','Alemanya','Bèlgica','Països Baixos','Altres',...DATA.filter(r=>r.tipus==='restaurant'&&restaurantScopeOf(r)==='altres').map(rawExteriorZone)],
   cuinaRestaurant:FORM_TAXONOMY.cuines,
   especialitat:FORM_TAXONOMY.especialitats,
   tipusBotiga:['CARNISSERIA','CANSALADERIA','PASTISSERIA','FORN DE PA','GELATERIA','FORMATGERIA','CELLER','BOTIGA GURMET','MERCAT','ALTRES'],
@@ -4830,7 +4845,7 @@ function masterValues(type){
  const del=new Set(tax.deleted[type]||[]);
  return [...new Set([...baseMaster(type),...(tax.custom[type]||[])].map(v=>renamed(type,String(v))).filter(v=>v&&!del.has(v)))].sort((a,b)=>a.localeCompare(b,'ca'));
 }
-function applyTaxRenames(){for(const r of restaurants){r.vegueria=renamed('vegueria',r.vegueria);r.zona=renamed('zona',r.zona);r.cuines=(r.cuines||[]).map(x=>renamed('cuinaRestaurant',x));r.especialitats=(r.especialitats||[]).map(x=>renamed('especialitat',x))}}
+function applyTaxRenames(){for(const r of restaurants){if(restaurantScopeOf(r)==='altres'){r.zona=exteriorZone(r);r.pais=r.zona==='Altres'?'':r.zona;}else{r.vegueria=renamed('vegueria',r.vegueria);r.zona=renamed('zona',r.zona);}r.cuines=(r.cuines||[]).map(x=>renamed('cuinaRestaurant',x));r.especialitats=(r.especialitats||[]).map(x=>renamed('especialitat',x))}}
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4908,7 +4923,7 @@ function showGlobalFavorites(){
   scrollTo(0,0);
 }
 
-function goHome(){currentType='home';$('#homeView').classList.remove('hidden');$('#listView').classList.add('hidden');$('#mapView').classList.add('hidden');$('#globalMapView').classList.add('hidden');$('#globalFavoritesView').classList.add('hidden');setNav('home');scrollTo(0,0)}
+function goHome(){if(restaurantScope!=='ppcc'){restaurantScope='ppcc';clearAllFilters()}currentType='home';$('#homeView').classList.remove('hidden');$('#listView').classList.add('hidden');$('#mapView').classList.add('hidden');$('#globalMapView').classList.add('hidden');$('#globalFavoritesView').classList.add('hidden');setNav('home');scrollTo(0,0)}
 
 const WINE_ORIGINS=[
   'DO ALELLA','DO CATALUNYA','DO CONCA DE BARBERÀ','DO COSTERS DEL SEGRE',
@@ -4953,7 +4968,7 @@ function renderModules(){
   const order=['restaurant','botiga','experiencia','vi','recepta'];
   $('#modules').innerHTML=order.map(t=>{
     const [n,d]=moduleMeta[t];
-    const c=byType(t).length;
+    const c=t==='restaurant'?byType(t).filter(r=>restaurantScopeOf(r)==='ppcc').length:byType(t).length;
     return `<button class="module-card ${t==='vi'?'vins':t}" onclick="openType('${t}')">
       <span class="module-count">${c}</span>
       <div class="module-illustration"><img src="${moduleImages[t]}" alt=""></div>
@@ -5498,6 +5513,7 @@ function resetGenericFiltersForType(){
 
 function openType(t){
   currentType=t;
+  $('#globalMapView').classList.add('hidden');
   $('#homeView').classList.add('hidden');
   $('#mapView').classList.add('hidden');
   $('#globalFavoritesView').classList.add('hidden');
@@ -5510,6 +5526,7 @@ function openType(t){
   $('#recipeTools').classList.toggle('hidden',t!=='recepta');
   const hasGenericFilters=GENERIC_FILTER_TYPES.includes(t);
   $('#genericTools').classList.toggle('hidden',!hasGenericFilters);
+  if(t==='restaurant')fillFilters();
   if(t==='vi')fillWineFilters();
   if(t==='recepta'){
     resetRecipeFilters();
@@ -5538,7 +5555,35 @@ function splitMultiValues(value){
 }
 function upperMultiValues(value){return splitMultiValues(value).map(v=>v.toUpperCase())}
 function recommenderValues(r){return splitMultiValues(r.recomanatPer)}
-function baseRestaurantPool(exclude=[]){let a=[...restaurants],q=$('#search').value.trim().toLowerCase();if(q)a=a.filter(r=>JSON.stringify(r).toLowerCase().includes(q));if(favOnly)a=a.filter(r=>favorites.has(r.id));if(activeOnly)a=a.filter(r=>!r.tancat);const v=$('#vegueria').value,z=$('#zona').value,c=$('#cuina').value,cat=$('#categoria').value,preu=$('#preu').value,rec=$('#recomanador').value,dia=$('#diaObert')?.value||'';if(!exclude.includes('vegueria')&&v)a=a.filter(r=>r.vegueria===v);if(!exclude.includes('zona')&&z)a=a.filter(r=>r.zona===z);if(!exclude.includes('cuina')&&c)a=a.filter(r=>upperMultiValues(r.cuines).includes(c));if(!exclude.includes('categoria')&&cat)a=a.filter(r=>upperMultiValues(r.especialitats).includes(cat));if(!exclude.includes('preu')&&preu)a=a.filter(r=>restaurantPriceValues(r).includes(preu));if(!exclude.includes('recomanador')&&rec)a=a.filter(r=>recommenderValues(r).includes(rec));if(!exclude.includes('diaObert')&&dia)a=a.filter(r=>isOpenOnDay(r,dia));for(const f of selectedFeatures)if(!exclude.includes('feature:'+f))a=a.filter(r=>truthyFeature(r[f]));return a}
+let restaurantScope='ppcc';
+function restaurantScopeOf(r){
+  const territory=String(r.territori||'ppcc').toLowerCase();
+  return territory==='altres'?'altres':territory==='online'?'online':'ppcc';
+}
+function rawExteriorZone(r){
+  const zone=String(r.zona||'').trim();
+  const country=String(r.pais||'').trim();
+  return zone&&!['...altres','altres'].includes(zone.toLowerCase())?zone:country||'Altres';
+}
+function exteriorZone(r){return renamed('zonaExterior',rawExteriorZone(r))}
+function restaurantZone(r){return restaurantScopeOf(r)==='altres'?exteriorZone(r):r.zona}
+function setRestaurantScope(scope){
+  if(!['ppcc','altres','online'].includes(scope))return;
+  restaurantScope=scope;
+  clearAllFilters();
+}
+function updateRestaurantScopeButtons(){
+  for(const btn of $$('[data-restaurant-scope]')){
+    const scope=btn.dataset.restaurantScope;
+    const count=restaurants.filter(r=>restaurantScopeOf(r)===scope).length;
+    const label={ppcc:'Països Catalans',altres:'Fora dels Països Catalans',online:'Online'}[scope];
+    btn.textContent=label+' ('+count+')';
+    btn.classList.toggle('active',scope===restaurantScope);
+    btn.setAttribute('aria-pressed',String(scope===restaurantScope));
+    btn.hidden=scope==='online'&&!count;
+  }
+}
+function baseRestaurantPool(exclude=[]){let a=restaurants.filter(r=>restaurantScopeOf(r)===restaurantScope),q=$('#search').value.trim().toLowerCase();if(q)a=a.filter(r=>JSON.stringify(r).toLowerCase().includes(q));if(favOnly)a=a.filter(r=>favorites.has(r.id));if(activeOnly)a=a.filter(r=>!r.tancat);const v=$('#vegueria').value,z=$('#zona').value,c=$('#cuina').value,cat=$('#categoria').value,preu=$('#preu').value,rec=$('#recomanador').value,dia=$('#diaObert')?.value||'';if(restaurantScope==='ppcc'&&!exclude.includes('vegueria')&&v)a=a.filter(r=>r.vegueria===v);if(!exclude.includes('zona')&&z)a=a.filter(r=>restaurantZone(r)===z);if(!exclude.includes('cuina')&&c)a=a.filter(r=>upperMultiValues(r.cuines).includes(c));if(!exclude.includes('categoria')&&cat)a=a.filter(r=>upperMultiValues(r.especialitats).includes(cat));if(!exclude.includes('preu')&&preu)a=a.filter(r=>restaurantPriceValues(r).includes(preu));if(!exclude.includes('recomanador')&&rec)a=a.filter(r=>recommenderValues(r).includes(rec));if(!exclude.includes('diaObert')&&dia)a=a.filter(r=>isOpenOnDay(r,dia));for(const f of selectedFeatures)if(!exclude.includes('feature:'+f))a=a.filter(r=>truthyFeature(r[f]));return a}
 function countsFor(items,getValues){const m=new Map();for(const item of items){const unique=[...new Set(getValues(item).filter(Boolean))];for(const v of unique)m.set(v,(m.get(v)||0)+1)}return m}
 function setSelectCountOptions(id,values,label,counts,total=null,preserveOrder=false){
   const el=$('#'+id);
@@ -5552,6 +5597,9 @@ function setSelectCountOptions(id,values,label,counts,total=null,preserveOrder=f
   else if(current)el.value='';
 }
 function fillFilters(){
+  updateRestaurantScopeButtons();
+  $('#vegueria').closest('label').classList.toggle('hidden',restaurantScope!=='ppcc');
+  if(restaurantScope!=='ppcc')$('#vegueria').value='';
   const pool=baseRestaurantPool(['vegueria','zona','cuina','categoria','preu','recomanador']);
   const allowed=masterValues('vegueria');
   const counts=countsFor(pool,r=>allowed.includes(r.vegueria)?[r.vegueria]:[]);
@@ -5559,6 +5607,12 @@ function fillFilters(){
   fillZones();fillCuisines();fillCategories();fillPrices();fillRecommenders();fillOpenDays();updateFeatureCounts()
 }
 function fillZones(){
+  if(restaurantScope!=='ppcc'){
+    const pool=baseRestaurantPool(['zona','cuina','categoria']);
+    const counts=countsFor(pool,r=>[restaurantZone(r)]);
+    setSelectCountOptions('zona',[...counts.keys()],restaurantScope==='altres'?'Zones / països':'Zones',counts,null);
+    return;
+  }
   const veg=$('#vegueria').value;
   let pool=baseRestaurantPool(['zona','cuina','categoria']);
   if(veg)pool=pool.filter(r=>r.vegueria===veg);
@@ -5859,6 +5913,7 @@ function openSharedDetail(){
     alert('No s’ha pogut obrir aquesta fitxa. Pot ser que ja no estigui disponible o que no s’hagin pogut carregar les dades. Pots continuar navegant per SALIVERA.');
     return;
   }
+  if(type==='restaurant')restaurantScope=restaurantScopeOf(item);
   openType(type);
   openDetail(item.id,type);
 }
@@ -5966,7 +6021,7 @@ ${x.tipus==='vi'?`
       ${x.logoProductor?`<img src="${esc(x.logoProductor)}" alt="Logo de ${esc(x.celler||x.productor||x.nom)}">`:''}
     </div>
   </div>
-`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${shareDetailButton(x)}${body}${adminMode?`<div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button>${x.tipus==='restaurant'?`<button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}')">Eliminar definitivament</button>`:''}</div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden'}
+`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${shareDetailButton(x)}${body}${adminMode?`<div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button><button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}','${x.tipus}')">Eliminar definitivament</button></div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden'}
 function closeModal(){
   const wasOpen=!$('#modal').classList.contains('hidden');
   $('#modal').classList.add('hidden');document.body.style.overflow='';
@@ -6491,7 +6546,7 @@ $('#search').addEventListener('input',()=>{fillFilters();renderCurrent();updateC
 function openAdmin(){if(!adminMode)return;renderAdmin();$('#adminModal').classList.remove('hidden');document.body.style.overflow='hidden';setNav('admin')}
 function closeAdmin(){$('#adminModal').classList.add('hidden');document.body.style.overflow='';setNav(MAPPED_TYPES.includes(currentType)?'restaurants':'home')}
 const ADMIN_GROUPS=[
- {title:'Restaurants',items:[['vegueria','Vegueries'],['zona','Zones'],['cuinaRestaurant','Tipus de cuina'],['especialitat','Especialitats'],['rangPreu','Rangs de preu'],['persona','Persones / recomanadors']]},
+ {title:'Restaurants',items:[['vegueria','Vegueries'],['zona','Zones'],['zonaExterior','Zones de fora dels Països Catalans'],['cuinaRestaurant','Tipus de cuina'],['especialitat','Especialitats'],['rangPreu','Rangs de preu'],['persona','Persones / recomanadors']]},
  {title:'Botigues',items:[['tipusBotiga','Tipus de botiga']]},
  {title:'Experiències',items:[['tipusExperiencia','Tipus d’experiència']]},
  {title:'Vins',items:[['origenVi','Origen / DO'],['tipusVi','Tipus de vi']]},
@@ -6509,11 +6564,11 @@ function adminCard(type,title){
  <div class="admin-list">${vals.map(v=>`<span class="admin-pill">${esc(v)}</span>`).join('')}</div></section>`;
 }
 function renderDeactivatedRestaurantsAdmin(){
-  const items=allByType('restaurant').filter(x=>!isActiveItem(x));
+  const items=DATA.filter(x=>['restaurant','botiga','experiencia','vi','recepta'].includes(x.tipus)&&!isActiveItem(x));
   return `<section class="admin-create deactivated-admin-card">
     <div class="deactivated-admin-head">
       <div>
-        <h3>Restaurants desactivats</h3>
+        <h3>Fitxes desactivades</h3>
         <p>No apareixen al comptador, a la llista pública ni al mapa.</p>
       </div>
       <span class="deactivated-count">${items.length}</span>
@@ -6523,13 +6578,13 @@ function renderDeactivatedRestaurantsAdmin(){
       .map(x=>`<article class="deactivated-item">
         <div class="deactivated-item-info">
           <strong>${esc(x.nom)}</strong>
-          <small>${esc([x.zona,x.vegueria].filter(Boolean).join(' · ')||'Sense zona')}</small>
+          <small>${esc(({restaurant:'Restaurant',botiga:'Botiga',experiencia:'Experiència',vi:'Vi',recepta:'Recepta'})[x.tipus])} · ${esc([x.zona,x.vegueria].filter(Boolean).join(' · ')||x.nom)}</small>
         </div>
         <div class="deactivated-item-actions">
-          <button class="reactivate-btn" onclick="reactivateRestaurantItem('${x.id}')">Reactivar</button>
-          <button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}')">Eliminar</button>
+          ${x.tipus==='restaurant'?`<button class="reactivate-btn" onclick="reactivateRestaurantItem('${x.id}')">Reactivar</button>`:''}
+          <button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}','${x.tipus}')">Eliminar definitivament</button>
         </div>
-      </article>`).join('')}</div>`:`<div class="admin-empty-state">No hi ha cap restaurant desactivat.</div>`}
+      </article>`).join('')}</div>`:`<div class="admin-empty-state">No hi ha cap fitxa desactivada.</div>`}
   </section>`;
 }
 
@@ -6540,17 +6595,21 @@ ${renderDeactivatedRestaurantsAdmin()}`;
  $('#adminContent').innerHTML=create+ADMIN_GROUPS.map(g=>`<section class="admin-group"><div class="admin-group-title"><h2>${g.title}</h2></div><div class="admin-grid">${g.items.map(([t,n])=>adminCard(t,n)).join('')}</div></section>`).join('');
 }
 function prepareTaxEdit(type){const old=$('#admin-old-'+type)?.value||'';if($('#admin-new-'+type))$('#admin-new-'+type).value=old}
-function addTax(type){
+async function addTax(type){
+ if(!adminMode)return;
  const name=$('#admin-add-'+type)?.value.trim();if(!name){alert('Escriu el nom nou.');return}
+ const snapshot=JSON.parse(JSON.stringify(tax));
  if(type==='zona'){const veg=$('#admin-parent-zona')?.value||'';if(!veg){alert('Selecciona la vegueria de la nova zona.');return}tax.custom.zona.push({nom:name,vegueria:veg})}
  else tax.custom[type]=[...(tax.custom[type]||[]),name];
- tax.deleted[type]=(tax.deleted[type]||[]).filter(v=>v!==name);saveTax();fillFilters();renderAdmin();
+ tax.deleted[type]=(tax.deleted[type]||[]).filter(v=>v!==name);
+ try{await saveTax();}catch(_){tax=snapshot;return}
+ fillFilters();renderCurrent();renderAdmin();
 }
 function renameTax(type){
  const old=$('#admin-old-'+type)?.value||'',nw=$('#admin-new-'+type)?.value.trim()||'';if(!old||!nw){alert('Selecciona un element i escriu el nou nom.');return}
  tax.renames[type][old]=nw;
  for(const x of DATA){
-  if(type==='vegueria'&&x.vegueria===old)x.vegueria=nw;if(type==='zona'&&x.zona===old)x.zona=nw;
+  if(type==='vegueria'&&x.vegueria===old)x.vegueria=nw;if(type==='zona'&&restaurantScopeOf(x)!=='altres'&&x.zona===old)x.zona=nw;if(type==='zonaExterior'&&x.tipus==='restaurant'&&restaurantScopeOf(x)==='altres'&&rawExteriorZone(x)===old){x.zona=nw;x.pais=nw==='Altres'?'':nw;}
   if(type==='cuinaRestaurant'&&x.tipus==='restaurant')x.cuines=(x.cuines||[]).map(v=>v===old?nw:v);
   if(type==='especialitat'&&x.tipus==='restaurant')x.especialitats=(x.especialitats||[]).map(v=>v===old?nw:v);
   if(type==='rangPreu'&&x.rang===old)x.rang=nw;
@@ -6992,7 +7051,7 @@ function createFields(type){
       <div id="outside-territory-fields" class="territory-fields hidden">
         <label class="wide">Zona<select id="new-zona-outside">
           <option value="">Selecciona...</option>
-          ${formOptions(['Espanya','França','Itàlia','Portugal','Irlanda','Regne Unit','Alemanya','Bèlgica','Països Baixos','Altres'])}
+          ${formOptions(masterValues('zonaExterior'))}
         </select></label>
       </div>
     </div>
@@ -7491,7 +7550,7 @@ function csvArray(v){return v.split(',').map(x=>x.trim()).filter(Boolean)}
 function buildItemFromForm(type,existing={}){
   const item={...existing,tipus:type,nom:field('new-nom'),imatge:field('new-imatge'),categoria:field('new-categoria'),zona:field('new-zona-text'),enllac:field('new-enllac'),notes:field('new-notes')};
   if(type==='restaurant')Object.assign(item,{
-    logo:field('new-logo'),vegueria:isOutsideTerritory()?'':field('new-vegueria'),zona:restaurantTerritoryZone(),territori:isOutsideTerritory()?'altres':'ppcc',
+    logo:field('new-logo'),vegueria:isOutsideTerritory()?'':field('new-vegueria'),zona:restaurantTerritoryZone(),pais:isOutsideTerritory()&&restaurantTerritoryZone()!=='Altres'?restaurantTerritoryZone():'',territori:isOutsideTerritory()?'altres':existing.territori==='online'&&field('new-vegueria')==='ONLINE'?'online':'ppcc',
     cuines:checkedValues('new-cuines-list').map(x=>x.toUpperCase()),
     especialitats:checkedValues('new-especialitats-list'),
     adreca:field('new-adreca'),coordenades:field('new-coords'),
@@ -7607,6 +7666,7 @@ async function saveItem(type){
         await window.SaliveraDB.updateRestaurant(updated);
 
         DATA[idx]=updated;
+        restaurantScope=restaurantScopeOf(updated);
         const ri=restaurants.findIndex(x=>x.id===updated.id);
         if(ri>=0)restaurants[ri]=updated;
         delete savedEdits[updated.id];
@@ -7627,6 +7687,7 @@ async function saveItem(type){
 
       DATA.push(item);
       restaurants.push(item);
+      restaurantScope=restaurantScopeOf(item);
       renderModules();fillFilters();
       closeCreate();openType(type);
       alert('Restaurant afegit a Supabase.');
@@ -7753,10 +7814,13 @@ function editItem(id){
   setFormValue('new-zona-text',x.zona);setFormValue('new-enllac',x.enllac);setFormValue('new-notes',x.notes);
   if(x.tipus==='restaurant'){
     setFormValue('new-logo',x.logo);
-    const outside=x.territori==='altres';
+    const outside=restaurantScopeOf(x)==='altres';
     toggleOutsideTerritory(outside);
     if(outside){
-      setFormValue('new-zona-outside',x.zona==='...Altres'?'Altres':x.zona);
+      const zone=exteriorZone(x);
+      const select=$('#new-zona-outside');
+      if(zone&&![...select.options].some(o=>o.value===zone))select.add(new Option(zone,zone));
+      setFormValue('new-zona-outside',zone);
     }else{
       setFormValue('new-vegueria',x.vegueria);
       refreshRestaurantZoneOptions(x.zona);setFormValue('new-zona',x.zona);
@@ -7897,24 +7961,21 @@ async function reactivateRestaurantItem(id){
   }
 }
 
-async function permanentlyDeleteItem(id){
+async function permanentlyDeleteItem(id,type){
   if(!adminMode)return;
-  const x=DATA.find(item=>String(item.id)===String(id));
-  if(!x||x.tipus!=='restaurant'){
-    alert('L’eliminació definitiva està activada ara mateix per als restaurants.');
-    return;
-  }
+  const x=DATA.find(item=>String(item.id)===String(id)&&(!type||item.tipus===type));
+  if(!x||!['restaurant','botiga','experiencia','vi','recepta'].includes(x.tipus))return;
 
-  if(!confirm(`Eliminar definitivament «${x.nom}»?\n\nAquesta acció esborrarà el restaurant de Supabase i no es podrà recuperar.`))return;
+  if(!confirm(`Eliminar definitivament «${x.nom}»?\n\nAquesta acció esborrarà la fitxa de Supabase i no es podrà recuperar.`))return;
   if(!confirm(`Última confirmació: vols esborrar definitivament «${x.nom}»?`))return;
 
   try{
-    await window.SaliveraDB.permanentlyDeleteRestaurant(id);
+    await window.SaliveraDB.permanentlyDeleteContent(x.tipus,id);
 
-    const dataIndex=DATA.findIndex(item=>String(item.id)===String(id));
+    const dataIndex=DATA.findIndex(item=>String(item.id)===String(id)&&item.tipus===x.tipus);
     if(dataIndex>=0)DATA.splice(dataIndex,1);
 
-    const restaurantIndex=restaurants.findIndex(item=>String(item.id)===String(id));
+    const restaurantIndex=x.tipus==='restaurant'?restaurants.findIndex(item=>String(item.id)===String(id)):-1;
     if(restaurantIndex>=0)restaurants.splice(restaurantIndex,1);
 
     favorites.delete(String(id));
@@ -7922,6 +7983,7 @@ async function permanentlyDeleteItem(id){
     renderModules();
     fillFilters();
     renderCurrent();
+    if(currentType==='favorites')showGlobalFavorites();
     renderAdmin();
     if(globalMapLayer)renderGlobalMapMarkers();
     alert(`«${x.nom}» s’ha eliminat definitivament.`);
