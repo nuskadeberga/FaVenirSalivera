@@ -21,6 +21,10 @@ body{min-height:100vh;padding-bottom:84px}.shell{max-width:1180px;margin:auto;pa
 .section-head{display:flex;align-items:end;gap:14px;margin:22px 0 16px}.section-head h1{font-family:Georgia,serif;font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.04em;margin:0}.section-head p{margin:0;color:var(--muted)}.toolbar{display:grid;grid-template-columns:minmax(220px,1.8fr) repeat(4,minmax(130px,1fr));gap:10px;margin-bottom:18px}.field{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 14px;height:50px;display:flex;align-items:center;gap:8px}.field input,.field select{width:100%;border:0;outline:0;background:transparent;color:var(--ink)}.filters-extra{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 13px;color:var(--ink)}.chip.active{background:var(--ink);color:white;border-color:var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 7px 20px rgba(68,45,31,.07);position:relative;transition:.2s transform,.2s box-shadow}.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.card-media{height:180px;background:#e8ded4;overflow:hidden}.card-media img{width:100%;height:100%;object-fit:cover;display:block}.card-body{padding:16px}.card h3{margin:0 0 6px;font-size:1.05rem}.meta{color:var(--muted);font-size:.88rem}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}.tag{font-size:.7rem;font-weight:800;letter-spacing:.055em;background:#f2e7df;color:#7e3f28;border-radius:999px;padding:6px 8px}.heart{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.92);font-size:18px;z-index:2}.heart.on{color:#b32643}.empty{padding:48px 22px;text-align:center;background:var(--card);border-radius:var(--r);border:1px dashed var(--line);color:var(--muted)}
 .bottom{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(255,253,250,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))}.bottom-inner{max-width:560px;margin:auto;display:flex;justify-content:space-around}.navbtn{border:0;background:transparent;border-radius:14px;padding:7px 13px;min-width:68px;color:var(--muted);font-size:.72rem;font-weight:700}.navbtn b{display:block;font-size:1.2rem;margin-bottom:2px}.navbtn.active{color:var(--brand);background:#f4e7df}
+@media(max-width:560px){
+  .bottom-inner{gap:2px}
+  .bottom-inner .navbtn{flex:1 1 0;min-width:0;padding:7px 2px;font-size:clamp(.61rem,1.9vw,.72rem);white-space:nowrap}
+}
 .modal{position:fixed;inset:0;background:rgba(34,25,20,.5);z-index:3000;display:grid;place-items:end center;padding-top:3vh}.sheet{width:min(760px,100%);max-height:97vh;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.2)}.detail-cover{height:300px;position:relative;background:#ddd}.detail-cover img{width:100%;height:100%;object-fit:cover}.close{position:absolute;top:15px;left:15px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:20px}.detail-heart{left:auto;right:15px}.detail{padding:22px}.detail h2{font-family:Georgia,serif;font-size:2.2rem;letter-spacing:-.04em;margin:0 0 8px}.action-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:18px 0}.action{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:11px 8px;text-align:center;text-decoration:none;color:var(--ink);font-size:.82rem;font-weight:700}.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.info{background:var(--card);border:1px solid var(--line);padding:15px;border-radius:16px}.info small{display:block;color:var(--muted);margin-bottom:5px}.wide{grid-column:1/-1}.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.gallery img{width:100%;height:180px;object-fit:cover;border-radius:14px}.map-wrap{height:min(68vh,650px);border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#e7dfd7}.map-note{background:#fff6dc;border:1px solid #ead18a;padding:12px 14px;border-radius:14px;margin-bottom:12px;color:#6b5521}.leaflet-container{font-family:inherit}.marker-dot{width:28px;height:28px;border-radius:50% 50% 50% 0;background:#7e3f28;border:3px solid white;transform:rotate(-45deg);box-shadow:0 4px 10px rgba(0,0,0,.25)}.marker-dot span{display:block;transform:rotate(45deg);text-align:center;line-height:21px;font-size:12px}
 .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.admin-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}.admin-card h3{margin:0 0 12px}.admin-row{display:flex;gap:8px;margin-top:8px}.admin-row input,.admin-row select{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;background:white}.admin-row button{border:0;border-radius:12px;padding:10px 13px;background:var(--brand);color:white;font-weight:700}.admin-list{margin-top:12px;display:flex;flex-wrap:wrap;gap:7px}.admin-pill{border:1px solid var(--line);background:#f8eee7;border-radius:999px;padding:7px 10px;font-size:.82rem}.leaflet-control-container{z-index:600}.modal .sheet{position:relative;z-index:3001}@media(max-width:800px){.module.restaurant,.module.recepta,.module.vins,.module.botiga,.module.experiencia{grid-column:span 12}.toolbar{grid-template-columns:1fr 1fr}.toolbar .searchfield{grid-column:1/-1}.section-head{display:block}.info-grid{grid-template-columns:1fr}.wide{grid-column:auto}.hero{padding-top:25px}}@media(max-width:640px){.admin-grid{grid-template-columns:1fr}}@media(max-width:520px){.toolbar{grid-template-columns:1fr}.toolbar .searchfield{grid-column:auto}.cards{grid-template-columns:1fr 1fr}.card-media{height:135px}.card-body{padding:12px}.card h3{font-size:.92rem}.meta{font-size:.78rem}.tags{display:none}.shell{padding:14px}.detail-cover{height:245px}}
 
@@ -4112,6 +4116,13 @@ label.ai-filled::after,
   </div>
   <div class="module-grid" id="modules"></div>
 </section>
+<section id="globalNoveltyView" class="hidden">
+  <div class="section-head">
+    <div><h2>✨ Novetats</h2></div>
+    <span id="globalNoveltyCount" aria-live="polite"></span>
+  </div>
+  <div id="globalNoveltyGroups"></div>
+</section>
 <section id="globalFavoritesView" class="hidden">
   <div class="section-head">
     <div><div class="eyebrow">La teva selecció</div><h2>Tots els preferits</h2></div>
@@ -4269,7 +4280,7 @@ label.ai-filled::after,
     <div class="web-switcher-list" id="webSwitcherList"></div>
   </div>
 </aside>
-<nav class="bottom"><div class="bottom-inner"><button class="navbtn active" data-nav="home" onclick="goHome()"><b>⌂</b>Inici</button><button class="navbtn" id="globalMapNav" data-nav="globalmap" onclick="showGlobalMap()"><b>🗺</b>Mapa</button><button class="navbtn admin-only hidden" data-nav="favorites" onclick="showGlobalFavorites()"><b>♥</b>Preferits</button><button class="navbtn admin-only hidden" data-nav="create" onclick="openCreate()"><b>＋</b>Afegir</button><button class="navbtn admin-only hidden" data-nav="admin" onclick="openAdmin()"><b>⚙</b>Administrar</button></div></nav>
+<nav class="bottom"><div class="bottom-inner"><button class="navbtn active" data-nav="home" onclick="goHome()"><b>⌂</b>Inici</button><button class="navbtn" id="globalMapNav" data-nav="globalmap" onclick="showGlobalMap()"><b>🗺</b>Mapa</button><button class="navbtn" data-nav="novetats" onclick="showGlobalNovelty()"><b>✨</b>Novetats</button><button class="navbtn admin-only hidden" data-nav="favorites" onclick="showGlobalFavorites()"><b>♥</b>Preferits</button><button class="navbtn admin-only hidden" data-nav="create" onclick="openCreate()"><b>＋</b>Afegir</button><button class="navbtn admin-only hidden" data-nav="admin" onclick="openAdmin()"><b>⚙</b>Administrar</button></div></nav>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><article class="sheet" id="sheet"></article></div><div id="createModal" class="modal hidden"><div class="sheet" style="max-width:860px"><div class="detail" style="padding-top:24px"><button class="close" onclick="closeCreate()">×</button><div class="eyebrow">Nou element</div><h2 id="createTitle">Afegir</h2><div id="createContent"></div></div></div></div><div id="adminModal" class="modal hidden" onclick="if(event.target===this)closeAdmin()"><article class="sheet"><div class="detail"><button class="close" style="position:sticky;float:right" onclick="closeAdmin()">×</button><div class="eyebrow">Configuració</div><h2 style="font-family:Georgia,serif;font-size:2.2rem;margin:.3rem 0 1rem">Administrar llistes</h2><p class="meta">Pots afegir opcions noves o canviar el nom de les existents. Les modificacions queden desades en aquest navegador.</p><div class="admin-grid" id="adminContent"></div></div></article></div>
 
 <div id="authModal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -4929,11 +4940,43 @@ function openMappedList(){
   else openRestaurants();
 }
 
+function renderGlobalNovelty(){
+  const types=[
+    ['restaurant','🍴 Restaurants',cardRestaurant],
+    ['botiga','🧺 Botigues',cardGeneric],
+    ['experiencia','📷 Experiències',cardGeneric],
+    ['vi','🍷 Vins',wineCard],
+    ['recepta','📖 Receptes',cardGeneric]
+  ];
+  let count=0;
+  const groups=types.map(([type,label,card])=>{
+    const items=sortDisplayItems(byType(type).filter(x=>x.novetat));
+    count+=items.length;
+    if(!items.length)return '';
+    return `<section class="fav-group"><div class="fav-group-head"><h3>${label}</h3><span>${items.length}</span></div><div class="cards">${items.map(card).join('')}</div></section>`;
+  }).join('');
+  $('#globalNoveltyCount').textContent=count+' '+(count===1?'novetat':'novetats');
+  $('#globalNoveltyGroups').innerHTML=groups||'<div class="empty">Ara mateix no hi ha novetats.</div>';
+}
+function showGlobalNovelty(){
+  currentType='novetats';
+  for(const id of ['homeView','listView','mapView','globalMapView','globalFavoritesView']){
+    $('#'+id).classList.add('hidden');
+  }
+  $('#globalNoveltyView').classList.remove('hidden');
+  refreshNovelty();
+  renderGlobalNovelty();
+  setNav('novetats');
+  scrollTo(0,0);
+}
+
 function showGlobalFavorites(){
   currentType='favorites';
   $('#homeView').classList.add('hidden');
   $('#listView').classList.add('hidden');
   $('#mapView').classList.add('hidden');
+  $('#globalMapView').classList.add('hidden');
+  $('#globalNoveltyView').classList.add('hidden');
   $('#globalFavoritesView').classList.remove('hidden');
   const types=['restaurant','recepta','vi','botiga','experiencia'];
   const labels={restaurant:'Restaurants',recepta:'Receptes',vi:'Vins',botiga:'Botigues',experiencia:'Experiències'};
@@ -4948,7 +4991,7 @@ function showGlobalFavorites(){
   scrollTo(0,0);
 }
 
-function goHome(){if(restaurantScope!=='ppcc'){restaurantScope='ppcc';clearAllFilters()}currentType='home';$('#homeView').classList.remove('hidden');$('#listView').classList.add('hidden');$('#mapView').classList.add('hidden');$('#globalMapView').classList.add('hidden');$('#globalFavoritesView').classList.add('hidden');setNav('home');scrollTo(0,0)}
+function goHome(){if(restaurantScope!=='ppcc'){restaurantScope='ppcc';clearAllFilters()}currentType='home';$('#homeView').classList.remove('hidden');$('#listView').classList.add('hidden');$('#mapView').classList.add('hidden');$('#globalMapView').classList.add('hidden');$('#globalFavoritesView').classList.add('hidden');$('#globalNoveltyView').classList.add('hidden');setNav('home');scrollTo(0,0)}
 
 const WINE_ORIGINS=[
   'DO ALELLA','DO CATALUNYA','DO CONCA DE BARBERÀ','DO COSTERS DEL SEGRE',
@@ -5043,6 +5086,7 @@ function updateNoveltyChips(){
 }
 function renderModules(){
   refreshNovelty();
+  if(currentType==='novetats')renderGlobalNovelty();
   const order=['restaurant','botiga','experiencia','vi','recepta'];
   $('#modules').innerHTML=order.map(t=>{
     const [n,d]=moduleMeta[t];
@@ -5601,7 +5645,7 @@ function openType(t){
   $('#globalMapView').classList.add('hidden');
   $('#homeView').classList.add('hidden');
   $('#mapView').classList.add('hidden');
-  $('#globalFavoritesView').classList.add('hidden');
+  $('#globalFavoritesView').classList.add('hidden');$('#globalNoveltyView').classList.add('hidden');
   $('#listView').classList.remove('hidden');
   const m=moduleMeta[t]||['','Biblioteca',''];
   $('#listTitle').textContent=m[1];
@@ -5902,6 +5946,7 @@ function wineCard(x){
   </article>`;
 }
 function renderCurrent(){
+  if(currentType==='novetats'){renderGlobalNovelty();return}
   updateNoveltyChips();
   if(currentType==='restaurant'){
     const a=sortDisplayItems(filteredRestaurants());
@@ -6398,9 +6443,10 @@ function updateMapHeader(){
 }
 function showMap(){
   if(!MAPPED_TYPES.includes(currentType))currentType='restaurant';
+  $('#globalMapView').classList.add('hidden');
   $('#homeView').classList.add('hidden');
   $('#listView').classList.add('hidden');
-  $('#globalFavoritesView').classList.add('hidden');
+  $('#globalFavoritesView').classList.add('hidden');$('#globalNoveltyView').classList.add('hidden');
   $('#mapView').classList.remove('hidden');
   updateMapHeader();
   setNav('map');
@@ -6473,10 +6519,11 @@ const globalMapEnabledTypes=new Set(['restaurant','botiga','experiencia','vi']);
 let globalShowOutsideRestaurants=false;
 
 function showGlobalMap(){
+  if(currentType==='novetats')currentType='home';
   $('#homeView').classList.add('hidden');
   $('#listView').classList.add('hidden');
   $('#mapView').classList.add('hidden');
-  $('#globalFavoritesView').classList.add('hidden');
+  $('#globalFavoritesView').classList.add('hidden');$('#globalNoveltyView').classList.add('hidden');
   $('#globalMapView').classList.remove('hidden');
   setNav('globalmap');
   setTimeout(initGlobalMap,50);
@@ -6632,7 +6679,7 @@ function clearAllFilters(){
 
 $('#search').addEventListener('input',()=>{fillFilters();renderCurrent();updateClearFiltersButton()});$('#vegueria').addEventListener('change',()=>{updateCascadingFilters('vegueria');updateClearFiltersButton()});$('#zona').addEventListener('change',()=>{updateCascadingFilters('zona');updateClearFiltersButton()});$('#cuina').addEventListener('change',()=>{updateCascadingFilters('cuina');updateClearFiltersButton()});$('#categoria').addEventListener('change',()=>{fillFilters();renderCurrent();updateClearFiltersButton()});$('#favChip').onclick=()=>{favOnly=!favOnly;$('#favChip').classList.toggle('active',favOnly);fillFilters();renderCurrent();updateClearFiltersButton()};$('#activeChip').onclick=()=>{activeOnly=!activeOnly;$('#activeChip').classList.toggle('active',activeOnly);fillFilters();renderCurrent();updateClearFiltersButton()};$('#preu').addEventListener('change',()=>{fillFilters();renderCurrent();updateClearFiltersButton()});$('#recomanador').addEventListener('change',()=>{fillFilters();renderCurrent();updateClearFiltersButton()});$('#diaObert').addEventListener('change',()=>{fillFilters();renderCurrent();updateClearFiltersButton()});document.querySelectorAll('.feature-chip').forEach(btn=>btn.addEventListener('click',()=>toggleFeatureFilter(btn.dataset.feature)));$('#genericFavChip').onclick=()=>{favOnly=!favOnly;$('#genericFavChip').classList.toggle('active',favOnly);renderCurrent()};
 function openAdmin(){if(!adminMode)return;renderAdmin();$('#adminModal').classList.remove('hidden');document.body.style.overflow='hidden';setNav('admin')}
-function closeAdmin(){$('#adminModal').classList.add('hidden');document.body.style.overflow='';setNav(MAPPED_TYPES.includes(currentType)?'restaurants':'home')}
+function closeAdmin(){$('#adminModal').classList.add('hidden');document.body.style.overflow='';setNav(!$('#globalNoveltyView').classList.contains('hidden')?'novetats':MAPPED_TYPES.includes(currentType)?'restaurants':'home')}
 const ADMIN_GROUPS=[
  {title:'Restaurants',items:[['vegueria','Vegueries'],['zona','Zones'],['zonaExterior','Zones de fora dels Països Catalans'],['cuinaRestaurant','Tipus de cuina'],['especialitat','Especialitats'],['rangPreu','Rangs de preu'],['persona','Persones / recomanadors']]},
  {title:'Botigues',items:[['tipusBotiga','Tipus de botiga']]},
@@ -7675,7 +7722,7 @@ async function organizeRecipeWithAI(mode='replace'){
 }
 
 function openCreate(type){if(!adminMode)return;currentEditingId=null;type=type||({restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiencia'}[currentType]||'restaurant');const names={restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiència'};$('#createTitle').textContent='Afegir '+names[type];$('#createContent').innerHTML=`<div class="create-grid" data-type="${type}">${createFields(type)}</div><div class="create-actions"><button class="secondary-btn" onclick="closeCreate();openAdmin()">⚙ Administrar llistes</button><button class="secondary-btn" onclick="closeCreate()">Cancel·lar</button><button class="primary-btn" onclick="saveItem('${type}')">Desar</button></div>`;$('#createModal').classList.remove('hidden');document.body.style.overflow='hidden';bindCreateDependencies();toggleOutsideTerritory(false);refreshRestaurantZoneOptions('');refreshShopZoneOptions('');refreshExperienceZoneOptions('');setSchedule({});setRatings([]);setTxoco('no');organizeRequiredFields(type);setNav('create')}
-function closeCreate(){clearAIMarks();$('#createModal').classList.add('hidden');document.body.style.overflow='';currentEditingId=null;setNav(MAPPED_TYPES.includes(currentType)?'restaurants':'home')}
+function closeCreate(){clearAIMarks();$('#createModal').classList.add('hidden');document.body.style.overflow='';currentEditingId=null;setNav(!$('#globalNoveltyView').classList.contains('hidden')?'novetats':MAPPED_TYPES.includes(currentType)?'restaurants':'home')}
 function field(id){return $('#'+id)?.value?.trim()||''}
 function csvArray(v){return v.split(',').map(x=>x.trim()).filter(Boolean)}
 function buildItemFromForm(type,existing={}){
