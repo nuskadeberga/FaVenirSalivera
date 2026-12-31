@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fa venir SALIVERA · Logo transparent</title>
+<title>Fa venir SALIVERA</title>
+<meta name="description" content="Descobreix restaurants, botigues, experiències, vins i receptes a Fa venir SALIVERA.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ca_ES">
+<meta property="og:site_name" content="Fa venir SALIVERA">
+<meta property="og:title" content="Fa venir SALIVERA">
+<meta property="og:description" content="Restaurants, botigues, experiències, vins i receptes.">
+<meta property="og:image" content="https://nuskadeberga.github.io/FaVenirSalivera/salivera-share.jpg">
+<meta property="og:image:secure_url" content="https://nuskadeberga.github.io/FaVenirSalivera/salivera-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta property="og:image:alt" content="Logotip de Fa venir SALIVERA">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Fa venir SALIVERA">
+<meta name="twitter:description" content="Restaurants, botigues, experiències, vins i receptes.">
+<meta name="twitter:image" content="https://nuskadeberga.github.io/FaVenirSalivera/salivera-share.jpg">
 <meta name="theme-color" content="#7e3f28">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -4099,6 +4115,24 @@ label.ai-filled::after,
 .admin-quick-access:focus-visible{outline:2px solid #25583b;outline-offset:2px}
 .nav-novelty-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;padding:2px 4px;border-radius:999px;background:#a65a34;color:#fff;font-size:.65rem;line-height:1.05;vertical-align:middle;font-weight:800;font-variant-numeric:tabular-nums}
 .photo-audit{grid-column:1/-1}
+.recipe-calculator .servings-row{gap:12px;align-items:center;margin-top:8px}
+.recipe-calculator .servings-row label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:650}
+.recipe-calculator .servings-row input{width:80px;text-align:center;border:2px solid #bd8c68;background:#fff;box-shadow:0 2px 6px #8e633519}
+.recipe-calculator .servings-row input:focus{outline:2px solid #b4774a;outline-offset:3px}
+.recipe-calc-hint{margin:10px 0 0;color:var(--muted);font-size:.84rem;line-height:1.45}
+.recipe-ingredients-result{margin-top:16px;padding-top:14px;border-top:1px solid #e3cdb9}
+.recipe-ingredients-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.recipe-ingredients-heading h4{margin:0;font-size:1.02rem;color:var(--ink)}
+.recipe-ingredients-heading span{font-size:.8rem;color:var(--muted)}
+.recipe-calculator .scaled-ingredients{background:transparent;border-radius:0;padding:0 0 0 12px;border:0;border-left:3px solid #d5b79c;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.recipe-chef-info{display:flex;align-items:center;gap:11px;min-width:0}
+.recipe-chef-info small{display:block}
+.recipe-chef-avatar{width:58px;height:58px;flex:0 0 58px;position:relative;border-radius:50%;overflow:hidden;background:#f2e7db;border:1px solid #e3cdb9;display:grid;place-items:center}
+.recipe-chef-avatar .chef-fallback{font-size:27px}
+.recipe-chef-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#f2e7db}
+.recipe-chef-name{overflow-wrap:anywhere;min-width:0}
+@media(max-width:520px){.recipe-chef-avatar{width:48px;height:48px;flex-basis:48px}.recipe-chef-info{gap:7px}.recipe-calculator .servings-row input{width:72px}}
+
 .photo-audit-stats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .photo-audit-stats span{padding:6px 9px;border:1px solid var(--line);border-radius:11px;background:#fffdf9;font-size:.81rem}
 .photo-audit-stats b{margin-left:3px}
@@ -6065,10 +6099,43 @@ function action(label,url){
 }
 function val(v){return v&&v!=='?'?v:''}
 function info(label,value,wide=false){return value?`<div class="info ${wide?'wide':''}"><small>${label}</small>${esc(value).replace(/\n/g,'<br>')}</div>`:''}
+const RECIPE_CHEF_PHOTOS=Object.freeze({"Anna": "https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/fWE3jKWfqN8qUXwIiyLe/pub/exntUzncIAdZln8JISYy.png", "Carles": "https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/fWE3jKWfqN8qUXwIiyLe/pub/jgiEfJzFkDHGVaXTvQJH.png", "Gemma": "https://i.postimg.cc/zGZvq1gN/GEMMAFINAL.png", "Joan": "https://i.postimg.cc/8Prs8Csw/JOANFINAL.png", "Carme": "https://i.postimg.cc/gJrH6C6Y/Carme.png", "Mercè": "https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/fWE3jKWfqN8qUXwIiyLe/pub/tyxFN60DWcwjMAANK1DP.jpg"});
+function recipeChefInfo(name){
+  const display=String(name||'').trim();
+  if(!display)return '';
+  const norm=value=>String(value||'').trim().normalize('NFC').toLocaleLowerCase('ca');
+  const match=Object.keys(RECIPE_CHEF_PHOTOS).find(key=>norm(key)===norm(display)||norm(renamed('cuiner',key))===norm(display));
+  const photo=match?RECIPE_CHEF_PHOTOS[match]:'';
+  return `<div class="info recipe-chef-info"><span class="recipe-chef-avatar" aria-hidden="true"><span class="chef-fallback">🧑‍🍳</span>${photo?`<img src="${esc(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><div class="recipe-chef-name"><small>Cuiner/a</small>${esc(display)}</div></div>`;
+}
 function formatScaledNumber(n){if(Math.abs(n-Math.round(n))<.001)return String(Math.round(n));return String(Math.round(n*100)/100).replace('.',',')}
-function parseAmount(raw){const t=raw.trim().replace(',','.');if(/^\d+\/\d+$/.test(t)){const [a,b]=t.split('/').map(Number);return b?a/b:null}if(/^\d+\s+\d+\/\d+$/.test(t)){const [w,f]=t.split(/\s+/);const [a,b]=f.split('/').map(Number);return Number(w)+a/b}const n=Number(t);return Number.isFinite(n)?n:null}
-function scaleIngredients(text,factor){return String(text||'').split('\n').map(line=>line.replace(/(^|[\s(])((?:\d+\s+)?\d+\/\d+|\d+(?:[.,]\d+)?)/g,(all,prefix,num)=>{const n=parseAmount(num);return n===null?all:prefix+formatScaledNumber(n*factor)})).join('\n')}
-function updateRecipeServings(id){const x=DATA.find(y=>y.id===id),input=$('#servings-'+id),box=$('#scaled-'+id);if(!x||!input||!box)return;const base=parseFloat(String(x.comensals||'1').replace(',','.'))||1;const target=Math.max(.5,parseFloat(input.value)||base);box.textContent=scaleIngredients(x.ingredients,target/base)}
+function parseAmount(raw){const t=raw.trim().replace(',','.');if(/^\d+\/\d+$/.test(t)){const [a,b]=t.split('/').map(Number);return b?a/b:null}if(/^\d+\s+\d+\/\d+$/.test(t)){const [w,f]=t.split(/\s+/);const [a,b]=f.split('/').map(Number);return b?Number(w)+a/b:null}const n=Number(t);return Number.isFinite(n)?n:null}
+function scaleIngredients(text,factor){
+  const original=String(text||'');
+  if(factor===1||!Number.isFinite(factor)||factor<=0)return original;
+  return original.split('\n').map(line=>line.replace(/(^|[\s(])((?:\d+\s+)?\d+\/\d+|\d+(?:[.,]\d+)?)(?:(\s*[–—-]\s*)((?:\d+\s+)?\d+\/\d+|\d+(?:[.,]\d+)?))?/g,(all,prefix,first,separator,last)=>{
+    const a=parseAmount(first),b=last?parseAmount(last):null;
+    if(a===null||(last&&b===null))return all;
+    return prefix+formatScaledNumber(a*factor)+(last?separator+formatScaledNumber(b*factor):'');
+  })).join('\n');
+}
+function recipeServingsBase(x){const base=parseFloat(String(x.comensals||'4').replace(',','.'));return Number.isFinite(base)&&base>0?base:4}
+function recipeServingsLabel(target){return 'Ingredients per a '+formatScaledNumber(target)+(target===1?' persona':' persones')}
+function updateRecipeServings(id){
+  const x=DATA.find(y=>y.id===id&&y.tipus==='recepta'),input=$('#servings-'+id),box=$('#scaled-'+id),heading=$('#ingredients-title-'+id);
+  if(!x||!input||!box)return;
+  const base=recipeServingsBase(x),entered=parseFloat(input.value);
+  const target=Number.isFinite(entered)&&entered>=.5?entered:base;
+  box.textContent=scaleIngredients(x.ingredients,target/base);
+  if(heading)heading.textContent=recipeServingsLabel(target);
+}
+function normalizeRecipeServings(id){
+  const x=DATA.find(y=>y.id===id&&y.tipus==='recepta'),input=$('#servings-'+id);
+  if(!x||!input)return;
+  const entered=parseFloat(input.value);
+  if(!Number.isFinite(entered)||entered<.5)input.value=recipeServingsBase(x);
+  updateRecipeServings(id);
+}
 /* Compartició pública per WhatsApp: només el tipus i l'identificador estable. */
 const SHARE_PUBLIC_URL='https://nuskadeberga.github.io/FaVenirSalivera/';
 const SHARE_TYPE_ICONS={restaurant:'🍴',botiga:'🧺',experiencia:'📷',vi:'🍷',recepta:'🍳'};
@@ -6076,6 +6143,7 @@ function shareDetailUrl(item){
   const url=new URL(SHARE_PUBLIC_URL);
   url.searchParams.set('tipus',item.tipus);
   url.searchParams.set('id',String(item.id));
+  url.searchParams.set('preview','2');
   return url.href;
 }
 function shareWhatsAppHref(item){
@@ -6104,7 +6172,7 @@ function openSharedDetail(){
   openType(type);
   openDetail(item.id,type);
 }
-function openDetail(id,type){const x=DATA.find(y=>y.id===id&&(!type||y.tipus===type));if(!x)return;const isR=x.tipus==='restaurant',isRecipe=x.tipus==='recepta';const phone=validPhone(x.telefon1);const wa=validWhatsapp(x.whatsapp);let acts=isR?[action('📞 Trucar',phone?`tel:${phone}`:''),action('💬 WhatsApp',wa?`https://wa.me/${wa}`:''),action('🌐 Web',validExternalUrl(x.web)),action('📷 Instagram',validExternalUrl(x.instagram)),action('📄 Carta',validExternalUrl(x.carta)),action('📅 Reserva',validExternalUrl(x.reserva)),action('▶ Vídeo',validExternalUrl(x.video))].filter(Boolean).join(''):action('🔗 Obrir enllaç',validExternalUrl(x.enllac));let body='';if(isR){const galleries=uniq([x.imatge,...(x.galeria||[])]);body=`<div class="tags">${(x.cuines||[]).map(c=>`<span class="tag">${esc(c.toUpperCase())}</span>`).join('')}</div>${acts?`<div class="action-row">${acts}</div>`:''}<div class="info-grid">${info('Ubicació',[x.adreca,x.zona,x.vegueria].filter(Boolean).join(' · '),true)}${info('Horari',val(x.horari))}${info('Tancament',val(x.tancament))}${info('Rang de preu',x.rang||x.preuMitja)}${info('Recomanat per',x.recomanatPer)}${info('Especialitats',(x.especialitats||[]).join(', '))}${info('Serveis',[...(x.serveis||[]),truthyFeature(x.terrassa)?'Terrassa':'',truthyFeature(x.vegetaria)?'Opcions vegetarianes':'',truthyFeature(x.senseGluten)?'Sense gluten':''].filter(Boolean).join(', '))}${info('Estat',[truthyFeature(x.top)?'TOP':'',truthyFeature(x.novetat)?'Novetat':'',truthyFeature(x.perAnarHi)?'Per anar-hi':'',truthyFeature(x.pendent)?'Pendent':''].filter(Boolean).join(' · '))}${info('Menús',[x.menu,x.menu2,x.preuMenu2?x.preuMenu2+' €':''].filter(Boolean).join(' · '),true)}${info('Observacions',x.observacionsHorari||x.notes,true)}</div>${ratingsDetailHtml(x)}${galleries.length>1?`<h3>Galeria</h3><div class="gallery">${galleries.map(u=>`<img src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`:''}`}else if(isRecipe){const base=parseFloat(String(x.comensals||'4').replace(',','.'))||4;body=`${acts?`<div class="action-row">${acts}</div>`:''}<div class="recipe-calculator"><h3>Calculadora de comensals</h3><div class="servings-row"><span>Recepta original: <b>${base}</b></span><label>Vull cuinar per <input id="servings-${x.id}" type="number" min="0.5" step="0.5" value="${base}" oninput="updateRecipeServings('${x.id}')"> persones</label></div><div id="scaled-${x.id}" class="scaled-ingredients">${esc(x.ingredients||'')}</div></div><div class="info-grid">${info('Especialitat',x.categoria)}${info('Cuiner/a',x.cuiner)}${info('Temps',x.temps?x.temps+' min':'')}${info('Dificultat',x.dificultat)}${info('Preparació',x.preparacio,true)}${info('Variacions',x.variacions,true)}${info('Notes',x.notes||x.observacions,true)}</div>`}else if(x.tipus==='vi'){
+function openDetail(id,type){const x=DATA.find(y=>y.id===id&&(!type||y.tipus===type));if(!x)return;const isR=x.tipus==='restaurant',isRecipe=x.tipus==='recepta';const phone=validPhone(x.telefon1);const wa=validWhatsapp(x.whatsapp);let acts=isR?[action('📞 Trucar',phone?`tel:${phone}`:''),action('💬 WhatsApp',wa?`https://wa.me/${wa}`:''),action('🌐 Web',validExternalUrl(x.web)),action('📷 Instagram',validExternalUrl(x.instagram)),action('📄 Carta',validExternalUrl(x.carta)),action('📅 Reserva',validExternalUrl(x.reserva)),action('▶ Vídeo',validExternalUrl(x.video))].filter(Boolean).join(''):action('🔗 Obrir enllaç',validExternalUrl(x.enllac));let body='';if(isR){const galleries=uniq([x.imatge,...(x.galeria||[])]);body=`<div class="tags">${(x.cuines||[]).map(c=>`<span class="tag">${esc(c.toUpperCase())}</span>`).join('')}</div>${acts?`<div class="action-row">${acts}</div>`:''}<div class="info-grid">${info('Ubicació',[x.adreca,x.zona,x.vegueria].filter(Boolean).join(' · '),true)}${info('Horari',val(x.horari))}${info('Tancament',val(x.tancament))}${info('Rang de preu',x.rang||x.preuMitja)}${info('Recomanat per',x.recomanatPer)}${info('Especialitats',(x.especialitats||[]).join(', '))}${info('Serveis',[...(x.serveis||[]),truthyFeature(x.terrassa)?'Terrassa':'',truthyFeature(x.vegetaria)?'Opcions vegetarianes':'',truthyFeature(x.senseGluten)?'Sense gluten':''].filter(Boolean).join(', '))}${info('Estat',[truthyFeature(x.top)?'TOP':'',truthyFeature(x.novetat)?'Novetat':'',truthyFeature(x.perAnarHi)?'Per anar-hi':'',truthyFeature(x.pendent)?'Pendent':''].filter(Boolean).join(' · '))}${info('Menús',[x.menu,x.menu2,x.preuMenu2?x.preuMenu2+' €':''].filter(Boolean).join(' · '),true)}${info('Observacions',x.observacionsHorari||x.notes,true)}</div>${ratingsDetailHtml(x)}${galleries.length>1?`<h3>Galeria</h3><div class="gallery">${galleries.map(u=>`<img src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`:''}`}else if(isRecipe){const base=recipeServingsBase(x);body=`${acts?`<div class="action-row">${acts}</div>`:''}<div class="recipe-calculator"><h3>Calculadora de comensals</h3><div class="servings-row"><span>Recepta original: <b>${formatScaledNumber(base)}</b></span><label for="servings-${esc(x.id)}">Vull cuinar per <input id="servings-${esc(x.id)}" type="number" min="0.5" step="0.5" value="${base}" oninput="updateRecipeServings('${x.id}')" onchange="normalizeRecipeServings('${x.id}')"> persones</label></div><p class="recipe-calc-hint">Canvia el nombre de comensals per recalcular les quantitats. No es modifica la recepta original.</p><div class="recipe-ingredients-result"><div class="recipe-ingredients-heading"><h4 id="ingredients-title-${esc(x.id)}">${recipeServingsLabel(base)}</h4><span>Només lectura</span></div><div id="scaled-${esc(x.id)}" class="scaled-ingredients" aria-live="polite">${esc(x.ingredients||'')}</div></div></div><div class="info-grid">${info('Especialitat',x.categoria)}${recipeChefInfo(x.cuiner)}${info('Temps',x.temps?x.temps+' min':'')}${info('Dificultat',x.dificultat)}${info('Preparació',x.preparacio,true)}${info('Variacions',x.variacions,true)}${info('Notes',x.notes||x.observacions,true)}</div>`}else if(x.tipus==='vi'){
   const wineActs=[
     action('🌐 Web',validExternalUrl(x.web)),
     action('📷 Instagram',validExternalUrl(x.instagram))
