@@ -4160,6 +4160,26 @@ label.ai-filled::after,
 @media(max-width:360px){.topbar-inner:has(.admin-quick-access:not(.hidden)) .logo-button{max-width:65%;margin-right:40px}.topbar-inner:has(.admin-quick-access:not(.hidden)) .brand-logo{max-width:100%!important;object-fit:contain}}
 
 </style>
+
+<style>
+.complementary-editor{padding:14px;border:1px solid #e6d9cd;border-radius:16px;background:#fcf5ec;display:grid;gap:10px;min-width:0}
+.complementary-editor>small{color:#766659;line-height:1.35}
+.complementary-editor>button{justify-self:start}
+#complementary-link-rows{display:grid;gap:10px}
+#complementary-link-rows:empty{display:none}
+.complementary-edit-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:8px;align-items:end;padding:10px;border:1px solid #eadfd4;border-radius:12px;background:#fffdfa}
+.complementary-edit-row label{min-width:0}
+.complementary-edit-row input{width:100%;min-width:0;box-sizing:border-box}
+.complementary-controls{display:flex;gap:4px;align-items:center}
+.complementary-controls button{padding:8px 10px;min-width:36px;font-size:17px}
+.complementary-controls button:disabled{opacity:.35;cursor:default}
+.complementary-controls .complementary-remove{color:#9e3b32}
+.complementary-detail{margin:18px 0 0;padding:14px;border-radius:16px;background:#fcf5ec;border:1px solid #e6d9cd}
+.complementary-detail h3{margin:0 0 10px;font-size:16px}
+.complementary-detail .action-row{margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.complementary-detail .action{max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+@media(max-width:600px){.complementary-edit-row{grid-template-columns:minmax(0,1fr)}.complementary-controls{justify-content:flex-end}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -4326,6 +4346,7 @@ label.ai-filled::after,
     <button class="chip active" data-global-map-type="vi">🍷 Cellers</button>
   </div>
   <div id="globalMapWarning" class="map-note hidden">Per veure el mapa cal connexió a internet.</div>
+  <div id="globalMapEmpty" class="map-note hidden">No hi ha punts amb coordenades vàlides per als filtres seleccionats.</div>
   <div id="globalMap" class="map-wrap"></div>
 </section>
 <section id="mapView" class="hidden"><div class="section-head"><div><div class="eyebrow" id="mapEyebrow">Restaurants</div><h1 id="mapTitle">Mapa de restaurants</h1></div><p id="mapCount"></p></div><div id="mapWarning" class="map-note hidden">Per veure el mapa cal connexió a internet. La resta de l’aplicació funciona igualment.</div><div id="map" class="map-wrap"></div><div class="map-actions">
@@ -4524,15 +4545,17 @@ window.SaliveraDB=(()=>{
   const KEY='sb_publishable_Pv0IsnuTm69Xj2fKscp0ig_0uEENW7h';
 
   function parseCoordinates(value){
-    const parts=String(value||'').replace(';',',').split(',').map(v=>v.trim());
-    if(parts.length<2)return {latitud:null,longitud:null};
-    const lat=Number(parts[0]),lng=Number(parts[1]);
-    return {latitud:Number.isFinite(lat)?lat:null,longitud:Number.isFinite(lng)?lng:null};
+    const parts=String(value??'').trim().split(/[,;]/).map(p=>p.trim());
+    if(parts.length!==2||parts.some(p=>!p||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(p)))return {latitud:null,longitud:null};
+    const [lat,lng]=parts.map(Number);
+    const valid=Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0);
+    return {latitud:valid?lat:null,longitud:valid?lng:null};
   }
 
   function restaurantToRow(item){
     const coords=parseCoordinates(item.coordenades);
     return {
+      enllacos_complementaris:Array.isArray(item.enllacosComplementaris)?item.enllacosComplementaris:[],
       id:String(item.id),
       nom:String(item.nom||'').trim(),
       territori:item.territori||'ppcc',
@@ -4659,6 +4682,7 @@ window.SaliveraDB=(()=>{
   
   function shopToRow(item){
     return {
+      enllacos_complementaris:Array.isArray(item.enllacosComplementaris)?item.enllacosComplementaris:[],
       id:String(item.id),
       nom:String(item.nom||'').trim(),
       territori:item.territori||'ppcc',
@@ -4711,6 +4735,7 @@ window.SaliveraDB=(()=>{
   
   function experienceToRow(item){
     return {
+      enllacos_complementaris:Array.isArray(item.enllacosComplementaris)?item.enllacosComplementaris:[],
       id:String(item.id),nom:String(item.nom||'').trim(),
       territori:item.territori||'ppcc',pais:item.pais||null,
       vegueria:item.vegueria||null,zona:item.zona||null,tipus_zona:item.tipusZona||null,
@@ -4749,6 +4774,7 @@ window.SaliveraDB=(()=>{
   
   function wineToRow(item){
     return {
+      enllacos_complementaris:Array.isArray(item.enllacosComplementaris)?item.enllacosComplementaris:[],
       id:String(item.id),nom:String(item.nom||'').trim(),
       origen:item.origen||null,tipus_vi:item.tipusVi||null,
       productor:item.productor||null,elaborador:item.elaborador||null,
@@ -4792,10 +4818,13 @@ window.SaliveraDB=(()=>{
 
   
   function recipeToRow(item){
+    const {enllacosComplementaris, ...recipeFields}=item;
+    const recipePayload={...recipeFields,tipus:'recepta'};
     return {
+      enllacos_complementaris:Array.isArray(item.enllacosComplementaris)?item.enllacosComplementaris:[],
       id:String(item.id),
       nom:String(item.nom||'').trim(),
-      dades:{...item,tipus:'recepta'},
+      dades:recipePayload,
       tancada:Boolean(item.tancat),
       estat:item.tancat?'tancat':'actiu',
       updated_at:new Date().toISOString()
@@ -6276,7 +6305,7 @@ ${x.tipus==='vi'?`
       ${x.logoProductor?`<img src="${esc(x.logoProductor)}" alt="Logo de ${esc(x.celler||x.productor||x.nom)}">`:''}
     </div>
   </div>
-`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${x.tipus!=='restaurant'?noveltyBadge(x):''}${shareDetailButton(x)}${body}${adminMode?`<section id="confidentialPanel" class="confidential-panel"></section><div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button><button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}','${x.tipus}')">Eliminar definitivament</button></div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden';if(adminMode)mountConfidentialPanel(x)}
+`:''}${x.tipus==='vi'?'':`<div class="detail-title-row">${logo}<div><h2>${esc(x.nom).toUpperCase()}</h2><div class="meta">${esc([x.zona,x.vegueria].filter(Boolean).join(' · '))}</div></div></div>`}${x.tipus!=='restaurant'?noveltyBadge(x):''}${shareDetailButton(x)}${body}${renderComplementaryLinks(x)}${adminMode?`<section id="confidentialPanel" class="confidential-panel"></section><div class="admin-actions"><button class="primary-btn" onclick="editItem('${x.id}')">✎ Modificar</button><button class="danger-btn" onclick="deleteItem('${x.id}')">Desactivar</button><button class="permanent-delete-btn" onclick="permanentlyDeleteItem('${x.id}','${x.tipus}')">Eliminar definitivament</button></div>`:''}</div>`;$('#modal').classList.remove('hidden');document.body.style.overflow='hidden';if(adminMode)mountConfidentialPanel(x)}
 function clearConfidentialPanel(){
   const panel=$('#confidentialPanel');
   if(panel){const field=panel.querySelector('textarea');if(field)field.value='';panel.remove()}
@@ -6315,7 +6344,14 @@ function closeModal(){
     }
   }
 }
-function parseCoords(s){if(!s)return null;const p=String(s).split(',').map(Number);return p.length===2&&p.every(Number.isFinite)?p:null}
+function parseCoords(value){
+  if(value==null)return null;
+  const parts=String(value).trim().split(/[,;]/).map(p=>p.trim());
+  if(parts.length!==2||parts.some(p=>!p||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(p)))return null;
+  const [lat,lng]=parts.map(Number);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat===0&&lng===0))return null;
+  return [lat,lng];
+}
 
 function isBlankValue(value){
   const v=String(value??'').trim();
@@ -6325,10 +6361,7 @@ function normalizedList(value){
   const source=Array.isArray(value)?value:String(value||'').split(',');
   return [...new Set(source.map(v=>String(v).trim()).filter(Boolean))];
 }
-function validCoordsValue(value){
-  const c=parseCoords(value);
-  return Boolean(c && c[0]>=-90 && c[0]<=90 && c[1]>=-180 && c[1]<=180 && !(c[0]===0&&c[1]===0));
-}
+function validCoordsValue(value){return Boolean(parseCoords(value));}
 function auditUrl(value,type='url'){
   if(isBlankValue(value))return true;
   if(type==='phone'){
@@ -6627,7 +6660,7 @@ function renderMarkers(){
       iconSize:[28,28],iconAnchor:[14,28]
     });
     const popup=currentType==='vi'
-      ?`<b>${esc(item.celler)}</b><br>${item.vins.length} ${item.vins.length===1?'vi registrat':'vins registrats'}`
+      ?`<b>${esc(item.celler)}</b><br>${esc(meta.label)}<br>${item.vins.length} ${item.vins.length===1?'vi registrat':'vins registrats'}`
         +`${item.webCeller?`<br><a href="${esc(item.webCeller)}" target="_blank" rel="noopener">Web del celler</a>`:''}`
         +`<br>${item.cellerVisitable?'✅ Visitable':'◯ Visites no indicades'}`
         +`<br>${item.enoturisme?'✅ Enoturisme':'◯ Enoturisme no indicat'}`
@@ -6735,6 +6768,7 @@ function renderGlobalMapMarkers(){
   if(!globalMapLayer)return;
   globalMapLayer.clearLayers();
   const items=getGlobalMapItems();
+  const plotted=[];
   for(const item of items){
     const meta=MAP_TYPE_META[item.mapType];
     const coords=parseCoords(item.coordenades);
@@ -6746,17 +6780,22 @@ function renderGlobalMapMarkers(){
       iconAnchor:[14,28]
     });
     const popup=item.mapType==='vi'
-      ?`<b>${esc(item.celler)}</b><br>${item.vins.length} ${item.vins.length===1?'vi registrat':'vins registrats'}`
+      ?`<b>${esc(item.celler)}</b><br>${esc(meta.label)}<br>${item.vins.length} ${item.vins.length===1?'vi registrat':'vins registrats'}`
         +`<br><button onclick="showWineryWines('${encodeURIComponent(item.celler)}')" style="margin-top:6px">Veure vins</button>`
       :`<b>${esc(item.nom)}</b><br>${meta.label}<br>`
         +`<button onclick="openDetail('${item.id}')" style="margin-top:6px">Obrir fitxa</button>`;
     L.marker(coords,{icon}).addTo(globalMapLayer).bindPopup(popup);
+    plotted.push(coords);
   }
-  $('#globalMapCount').textContent=`${items.length} punts al mapa`;
-  if(items.length){
-    const bounds=L.latLngBounds(items.map(x=>parseCoords(x.coordenades)).filter(Boolean));
-    globalMap.fitBounds(bounds.pad(.08),{maxZoom:9});
+  $('#globalMapCount').textContent=plotted.length===1?'1 punt al mapa':`${plotted.length} punts al mapa`;
+  globalMap.invalidateSize({pan:false});
+  if(plotted.length){
+    const bounds=L.latLngBounds(plotted);
+    globalMap.fitBounds(bounds.pad(.08),{maxZoom:9,animate:false});
+  }else{
+    globalMap.setView([41.65,1.75],7,{animate:false});
   }
+  $('#globalMapEmpty').classList.toggle('hidden',plotted.length>0);
 }
 document.querySelectorAll('[data-global-map-type]').forEach(btn=>{
   btn.addEventListener('click',()=>{
@@ -7032,13 +7071,35 @@ function editPhotoFromAudit(id,type){
     input.focus({preventScroll:true});
   });
 }
+function mapCoordinateIssues(){
+  return ['restaurant','botiga','experiencia','vi'].flatMap(type=>byType(type)
+    .filter(x=>!(type==='restaurant'&&(String(x.territori||'').toLowerCase()==='online'||String(x.tipusZona||'').toLowerCase()==='online')))
+    .map(x=>({item:x,type,value:type==='vi'?x.coordenadesCeller:x.coordenades}))
+    .filter(({value})=>!parseCoords(value)));
+}
+function renderMapCoordinateAudit(){
+  const issues=mapCoordinateIssues();
+  return `<section class="admin-create audit-admin-card">
+    <h3>📍 Coordenades del mapa (${issues.length})</h3>
+    <p>Les fitxes sense coordenades vàlides no apareixen al mapa, però no impedeixen mostrar la resta de punts.</p>
+    ${issues.length?`<details><summary>Revisar fitxes pendents</summary><div class="data-issues-list">
+      ${issues.map(({item,type,value})=>`<button type="button" class="data-issue-item" data-map-issue-id="${esc(item.id)}" data-map-issue-type="${esc(type)}"><span><strong>${esc(item.nom)}</strong><small>${esc(MAP_TYPE_META[type].label)} · ${value&&String(value).trim()?'Coordenades no vàlides: '+esc(value):'Sense coordenades'}</small></span><span class="issue-open">Editar →</span></button>`).join('')}
+    </div></details>`:'<small>Totes les fitxes revisades tenen coordenades vàlides.</small>'}
+  </section>`;
+}
 function renderAdmin(){
  const create=`<section class="admin-create"><h3>Crear contingut nou</h3><p>Pots afegir elements nous i quedaran desats a Supabase.</p><div class="admin-create-buttons">${[['restaurant','Restaurant'],['recepta','Recepta'],['vi','Vi'],['botiga','Botiga'],['experiencia','Experiència']].map(([t,n])=>`<button onclick="closeAdmin();openCreate('${t}')">＋ ${n}</button>`).join('')}</div></section>
 <section class="admin-create audit-admin-card"><h3>Qualitat de les dades</h3><p>Revisa errors, inconsistències i informació incompleta dels restaurants.</p><div class="admin-create-buttons"><button onclick="closeAdmin();openDataIssues()">🩺 Auditar restaurants</button></div></section>
+${renderMapCoordinateAudit()}
 ${renderPhotoAudit()}
 ${renderNoveltySettings()}
 ${renderDeactivatedRestaurantsAdmin()}`;
  $('#adminContent').innerHTML=create+ADMIN_GROUPS.map(g=>`<section class="admin-group"><div class="admin-group-title"><h2>${g.title}</h2></div><div class="admin-grid">${g.items.map(([t,n])=>adminCard(t,n)).join('')}</div></section>`).join('');
+ $('#adminContent').querySelectorAll('[data-map-issue-id]').forEach(button=>button.addEventListener('click',()=>{
+   if(!adminMode)return;
+   closeAdmin();
+   editItem(button.dataset.mapIssueId);
+ }));
 }
 function prepareTaxEdit(type){const old=$('#admin-old-'+type)?.value||'';if($('#admin-new-'+type))$('#admin-new-'+type).value=old}
 async function addTax(type){
@@ -7453,6 +7514,92 @@ function validateRequiredFields(type){
   missing[0].el?.focus();
   alert('Falten camps obligatoris:\n\n'+missing.map(x=>'• '+x.label).join('\n'));
   return false;
+}
+
+
+function complementaryLinkUrl(value){
+  const valid=validExternalUrl(value);
+  if(!valid)return '';
+  try{const u=new URL(valid);return u.username||u.password?'':u.href;}catch(_){return '';}
+}
+function normalizeComplementaryLinks(value){
+  return (Array.isArray(value)?value:[]).flatMap(link=>{
+    const nom=typeof link?.nom==='string'?link.nom.trim():'';
+    const url=typeof link?.url==='string'?complementaryLinkUrl(link.url):'';
+    return nom&&url?[{nom,url}]:[];
+  });
+}
+function complementaryLinksFields(){
+  return `<section class="complementary-editor wide" aria-labelledby="complementary-editor-title">
+    <strong id="complementary-editor-title">🔗 Enllaços complementaris</strong>
+    <small>Afegeix mapes, documents PDF, vídeos o qualsevol altre enllaç públic.</small>
+    <div id="complementary-link-rows"></div>
+    <button type="button" class="secondary-btn" onclick="addComplementaryLink()">＋ Afegir enllaç</button>
+  </section>`;
+}
+function addComplementaryLink(link={},focus=true){
+  const rows=document.getElementById('complementary-link-rows');
+  if(!rows)return;
+  const row=document.createElement('div');
+  row.className='complementary-edit-row';
+  row.innerHTML=`<label>Nom del botó<input type="text" class="complementary-name" placeholder="Ex.: Mapa de la ruta" value="${esc(link.nom||'')}"></label>
+    <label>Enllaç<input type="url" class="complementary-url" placeholder="https://…" value="${esc(link.url||'')}"></label>
+    <div class="complementary-controls">
+      <button type="button" class="secondary-btn" aria-label="Pujar enllaç" title="Pujar enllaç" onclick="moveComplementaryLink(this,-1)">↑</button>
+      <button type="button" class="secondary-btn" aria-label="Baixar enllaç" title="Baixar enllaç" onclick="moveComplementaryLink(this,1)">↓</button>
+      <button type="button" class="secondary-btn complementary-remove" aria-label="Eliminar enllaç" title="Eliminar enllaç" onclick="removeComplementaryLink(this)">×</button>
+    </div>`;
+  rows.appendChild(row);
+  refreshComplementaryControls();
+  if(focus)row.querySelector('.complementary-name').focus();
+}
+function refreshComplementaryControls(){
+  const rows=[...document.querySelectorAll('#complementary-link-rows .complementary-edit-row')];
+  rows.forEach((row,i)=>{
+    const buttons=row.querySelectorAll('.complementary-controls button');
+    buttons[0].disabled=i===0;
+    buttons[1].disabled=i===rows.length-1;
+  });
+}
+function moveComplementaryLink(button,direction){
+  const row=button.closest('.complementary-edit-row');
+  if(!row)return;
+  if(direction<0&&row.previousElementSibling)row.previousElementSibling.before(row);
+  else if(direction>0&&row.nextElementSibling)row.nextElementSibling.after(row);
+  refreshComplementaryControls();
+}
+function removeComplementaryLink(button){
+  button.closest('.complementary-edit-row')?.remove();
+  refreshComplementaryControls();
+}
+function setComplementaryLinks(value){
+  const rows=document.getElementById('complementary-link-rows');
+  if(!rows)return;
+  rows.replaceChildren();
+  normalizeComplementaryLinks(value).forEach(link=>addComplementaryLink(link,false));
+}
+function readComplementaryLinks(){
+  const result=[];
+  for(const row of document.querySelectorAll('#complementary-link-rows .complementary-edit-row')){
+    const nameInput=row.querySelector('.complementary-name');
+    const urlInput=row.querySelector('.complementary-url');
+    const nom=nameInput.value.trim();
+    const raw=urlInput.value.trim();
+    if(!nom&&!raw)continue;
+    if(!nom){nameInput.focus();throw new Error('Escriu el nom del botó de l’enllaç complementari.');}
+    const url=complementaryLinkUrl(raw);
+    if(!url){urlInput.focus();throw new Error('Introdueix un enllaç web vàlid (https:// o http://).');}
+    result.push({nom,url});
+  }
+  return result;
+}
+function renderComplementaryLinks(item){
+  const links=normalizeComplementaryLinks(item.enllacosComplementaris);
+  if(!links.length)return '';
+  return `<section class="complementary-detail" aria-label="Enllaços complementaris">
+    <h3>Enllaços complementaris</h3>
+    <div class="action-row">${links.map(link=>`<a class="action" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(link.nom)}</a>`).join('')}</div>
+  </section>`;
 }
 
 function createFields(type){
@@ -7988,12 +8135,26 @@ async function organizeRecipeWithAI(mode='replace'){
   }
 }
 
-function openCreate(type){if(!adminMode)return;currentEditingId=null;type=type||({restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiencia'}[currentType]||'restaurant');const names={restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiència'};$('#createTitle').textContent='Afegir '+names[type];$('#createContent').innerHTML=`<div class="create-grid" data-type="${type}">${createFields(type)}</div><div class="create-actions"><button class="secondary-btn" onclick="closeCreate();openAdmin()">⚙ Administrar llistes</button><button class="secondary-btn" onclick="closeCreate()">Cancel·lar</button><button class="primary-btn" onclick="saveItem('${type}')">Desar</button></div>`;$('#createModal').classList.remove('hidden');document.body.style.overflow='hidden';bindCreateDependencies();toggleOutsideTerritory(false);refreshRestaurantZoneOptions('');refreshShopZoneOptions('');refreshExperienceZoneOptions('');setSchedule({});setRatings([]);setTxoco('no');organizeRequiredFields(type);setNav('create')}
+function openCreate(type){if(!adminMode)return;currentEditingId=null;type=type||({restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiencia'}[currentType]||'restaurant');const names={restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiència'};$('#createTitle').textContent='Afegir '+names[type];$('#createContent').innerHTML=`<div class="create-grid" data-type="${type}">${createFields(type)}${complementaryLinksFields()}</div><div class="create-actions"><button class="secondary-btn" onclick="closeCreate();openAdmin()">⚙ Administrar llistes</button><button class="secondary-btn" onclick="closeCreate()">Cancel·lar</button><button class="primary-btn" onclick="saveItem('${type}')">Desar</button></div>`;$('#createModal').classList.remove('hidden');document.body.style.overflow='hidden';bindCreateDependencies();toggleOutsideTerritory(false);refreshRestaurantZoneOptions('');refreshShopZoneOptions('');refreshExperienceZoneOptions('');setSchedule({});setRatings([]);setTxoco('no');organizeRequiredFields(type);setNav('create')}
 function closeCreate(){clearAIMarks();$('#createModal').classList.add('hidden');document.body.style.overflow='';currentEditingId=null;setNav(!$('#globalNoveltyView').classList.contains('hidden')?'novetats':MAPPED_TYPES.includes(currentType)?'restaurants':'home')}
 function field(id){return $('#'+id)?.value?.trim()||''}
 function csvArray(v){return v.split(',').map(x=>x.trim()).filter(Boolean)}
+function validateMapCoordinatesOnSave(type){
+  const fieldId={restaurant:'new-coords',botiga:'new-botiga-coords',experiencia:'new-experiencia-coords',vi:'new-winery-coords'}[type];
+  if(!fieldId)return true;
+  const el=document.getElementById(fieldId);
+  if(!el)return true;
+  const value=el.value.trim();
+  if(!value||parseCoords(value))return true;
+  const existing=currentEditingId?DATA.find(x=>x.id===currentEditingId&&x.tipus===type):null;
+  const old=String((type==='vi'?existing?.coordenadesCeller:existing?.coordenades)??'').trim();
+  if(existing&&value===old)return true;
+  alert('Les coordenades han de ser latitud i longitud en graus decimals (per exemple: 41.38, 2.17). No hi posis adreces ni coordenades UTM. Si encara no les tens, deixa el camp buit.');
+  el.focus();
+  return false;
+}
 function buildItemFromForm(type,existing={}){
-  const item={...existing,tipus:type,nom:field('new-nom'),imatge:field(type==='vi'?'new-wine-bottle-image':'new-imatge'),categoria:field('new-categoria'),zona:field('new-zona-text'),enllac:field('new-enllac'),notes:field('new-notes')};
+  const item={...existing,tipus:type,enllacosComplementaris:readComplementaryLinks(),nom:field('new-nom'),imatge:field(type==='vi'?'new-wine-bottle-image':'new-imatge'),categoria:field('new-categoria'),zona:field('new-zona-text'),enllac:field('new-enllac'),notes:field('new-notes')};
   if(type==='restaurant')Object.assign(item,{
     logo:field('new-logo'),vegueria:isOutsideTerritory()?'':field('new-vegueria'),zona:restaurantTerritoryZone(),pais:isOutsideTerritory()&&restaurantTerritoryZone()!=='Altres'?restaurantTerritoryZone():'',territori:isOutsideTerritory()?'altres':existing.territori==='online'&&field('new-vegueria')==='ONLINE'?'online':'ppcc',
     cuines:checkedValues('new-cuines-list').map(x=>x.toUpperCase()),
@@ -8095,7 +8256,9 @@ async function saveItem(type){
   const nom=field('new-nom');
   if(!nom){alert('Escriu el nom.');return}
 
-  const saveButton=document.querySelector('#createContent .primary-btn');
+  try{readComplementaryLinks();}catch(error){alert(error.message);return;}
+  if(!validateMapCoordinatesOnSave(type))return;
+  const saveButton=document.querySelector('#createContent .create-actions .primary-btn');
   const originalText=saveButton?.textContent||'Desar';
   if(saveButton){saveButton.disabled=true;saveButton.textContent='Desant…'}
 
@@ -8257,8 +8420,9 @@ function editItem(id){
   closeModal();currentEditingId=id;
   const names={restaurant:'restaurant',recepta:'recepta',vi:'vi',botiga:'botiga',experiencia:'experiència'};
   $('#createTitle').textContent='Modificar '+(names[x.tipus]||'element');
-  $('#createContent').innerHTML=`<div class="edit-note">Estàs editant un element existent. En desar, quedarà actualitzat a Supabase i a tots els dispositius.</div><div class="create-grid" data-type="${x.tipus}">${createFields(x.tipus)}</div><div class="create-actions"><button class="secondary-btn" onclick="closeCreate()">Cancel·lar</button><button class="primary-btn" onclick="saveItem('${x.tipus}')">Desar canvis</button></div>`;
+  $('#createContent').innerHTML=`<div class="edit-note">Estàs editant un element existent. En desar, quedarà actualitzat a Supabase i a tots els dispositius.</div><div class="create-grid" data-type="${x.tipus}">${createFields(x.tipus)}${complementaryLinksFields()}</div><div class="create-actions"><button class="secondary-btn" onclick="closeCreate()">Cancel·lar</button><button class="primary-btn" onclick="saveItem('${x.tipus}')">Desar canvis</button></div>`;
   organizeRequiredFields(x.tipus);
+  setComplementaryLinks(x.enllacosComplementaris);
   setFormValue('new-nom',x.nom);setFormValue('new-imatge',x.imatge);setFormValue('new-categoria',x.categoria);
   setFormValue('new-zona-text',x.zona);setFormValue('new-enllac',x.enllac);setFormValue('new-notes',x.notes);
   if(x.tipus==='restaurant'){
@@ -8544,6 +8708,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeA
 
   function fromSupabase(row) {
     return {
+      enllacosComplementaris:Array.isArray(row.enllacos_complementaris)?row.enllacos_complementaris:[],
       id: text(row.id),
       nom: text(row.nom),
       tipus: 'restaurant',
@@ -8603,6 +8768,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeA
 
   function fromSupabaseShop(row) {
     return {
+      enllacosComplementaris:Array.isArray(row.enllacos_complementaris)?row.enllacos_complementaris:[],
       id:text(row.id),nom:text(row.nom),tipus:'botiga',dataAlta:text(row.created_at),
       vegueria:text(row.vegueria),zona:text(row.zona),tipusZona:text(row.tipus_zona),
       territori:text(row.territori||'ppcc'),pais:text(row.pais),
@@ -8622,6 +8788,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeA
 
   function fromSupabaseExperience(row){
     return {
+      enllacosComplementaris:Array.isArray(row.enllacos_complementaris)?row.enllacos_complementaris:[],
       id:text(row.id),nom:text(row.nom),tipus:'experiencia',dataAlta:text(row.created_at),
       vegueria:text(row.vegueria),zona:text(row.zona),tipusZona:text(row.tipus_zona),
       territori:text(row.territori||'ppcc'),pais:text(row.pais),
@@ -8642,6 +8809,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeA
 
   function fromSupabaseWine(row){
     return {
+      enllacosComplementaris:Array.isArray(row.enllacos_complementaris)?row.enllacos_complementaris:[],
       id:text(row.id),nom:text(row.nom),tipus:'vi',dataAlta:text(row.created_at),
       origen:text(row.origen),tipusVi:text(row.tipus_vi),
       productor:text(row.productor),elaborador:text(row.elaborador),
@@ -8668,6 +8836,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeA
     const payload=(row&&typeof row.dades==='object'&&row.dades)||{};
     return {
       ...payload,
+      enllacosComplementaris:Array.isArray(row.enllacos_complementaris)?row.enllacos_complementaris:[],
       id:text(row.id||payload.id),
       nom:text(row.nom||payload.nom),
       tipus:'recepta',
